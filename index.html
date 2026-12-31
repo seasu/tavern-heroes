@@ -929,13 +929,11 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
   <div class="tag" data-i18n="endTag">走出去，遇見你的機緣。</div>
   <div class="soon" data-i18n="endSoon">序章完成。第一章・流域，敬請期待。</div>
   <div id="stats"></div>
-  <button class="film-btn" data-i18n="watchFilm">▶ 觀看介紹影片</button>
+
   <div class="langs"></div>
   <button class="start" id="again" data-i18n="again">重新體驗序章</button>
 </div>
-<div id="film"><video playsinline preload="none"></video>
-  <button class="sound" data-i18n="tapSound">🔊 點一下開聲音</button>
-  <button class="skip" data-i18n="skip">略過 ▸</button></div>
+
 <div id="launch">
   <div class="head"><h2 data-i18n="title">酒國英豪</h2></div>
   <div class="tips">
@@ -945,10 +943,7 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
   </div>
   <div class="foot"><button class="start go" data-i18n="launchGo">啟程</button><div class="langs"></div></div>
 </div>
-<script>
-  // 開 app 第一個畫面就是影片入口：在主程式載入前就蓋上，避免先閃出主畫面
-  (() => { const q = new URLSearchParams(location.search); const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; const ua = navigator.userAgent, mobile = /iPhone|iPad|iPod|Android/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); if (!app && mobile && !['play', 'geo', 'nofilm', 'demo'].some(k => q.has(k))) document.getElementById('launch').classList.add('show'); })();
-</script>
+
 <script>
   // 手機上看不到主控台：程式出錯時在畫面底部顯示一行，方便回報
   addEventListener('error', e => {

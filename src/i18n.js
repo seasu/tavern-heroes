@@ -422,7 +422,7 @@ const S = {
   xiGeo: ['阿汐：「城市本身，也存在流。回到起點打開台北靈門吧。」', 'A-Xi: "The city has its own flow. Go back to the start and open the Taipei Spirit Gate."', 'アシー：「都市にも流れがある。スタート地点に戻って台北霊門を開こう。」'],
   xiIsland: ['阿汐：「城市本身，也存在流。我在台北靈門等你。」', 'A-Xi: "The city has its own flow. I\'ll wait for you at the Taipei Spirit Gate."', 'アシー：「都市にも流れがある。台北霊門で待ってるよ。」'],
   levelUp: ['升級！Lv.{lv}　感知力提升', 'Level up! Lv.{lv}  Sense improved', 'レベルアップ！Lv.{lv}　感知力アップ'],
-  plusOne: ['＋1 靈光（可用 {n}）', '+1 Spirit Light ({n} available)', '＋1 霊光（使用可能 {n}）'],
+  plusOne: ['拾得酒壺 ＋1（可用 {n}）', '+1 Wine Jug ({n} available)', '酒壺を入手 ＋1（使用可能 {n}）'],
   stage2: ['{name}要到第三階才會甦醒，先開啟四獸靈門、找齊台北城市故事吧', '{name} awakens in Stage 3. Open the Four Beast Gates and find the Taipei City Stories first', '{name}は第三章で目覚めます。まず四獣霊門を開き、台北の街の物語を集めよう'],
   outOfOrder: ['{name}還沒回應。靈門要依序開啟，先去{next}（{hill}）', '{name} doesn\'t respond yet. The gates open in order: go to {next} ({hill}) first', '{name}はまだ応えない。霊門は順番に開く。先に{next}（{hill}）へ'],
   notEnough: ['靈光不足：喚醒需要 {cost} 點（目前 {n}）。按「感知」找找看', 'Not enough Spirit Light: you need {cost} (you have {n}). Try "Sense"', '霊光が足りない：{cost} 点必要（現在 {n}）。「感知」で探してみよう'],

@@ -1,6 +1,7 @@
 // 優化版阿流與阿汐：照「洋流 Ocean Currents」設定圖重做比例與細節（同一套方塊，換調色盤）
 // 比例接近 Roblox R6：大方頭、寬肩、方袖；白外套開襟＋黑內搭＋深藍帽兜、袖口與褲管的浪花、指南針掛飾、耳機、厚底鞋
 import { M, hex } from './math.js';
+import { Builder } from './gl.js';
 
 const pal = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hex(v)]));
 export const LIU2 = pal({
@@ -96,6 +97,12 @@ const JUG = [
   [0.35, -0.955, 0.246, 0.15, 0.16, 0.01, 'linen'],
 ];
 
+// 場景拾取物沿用同一款酒壺的造型；轉成一個網格，避免每個方塊單獨描畫。
+export function pickupJugMesh() {
+  const b = new Builder(), k = 1.35;
+  for (const [x,y,z,w,h,d,c] of JUG) b.cbox((x-0.35)*k, (y+0.93)*k, (z-0.025)*k, w*k,h*k,d*k,JUG_PAL[c]);
+  return b;
+}
 const TORSO = sym([
   [0, 1.25, 0, 0.92, 0.8, 0.46, 'jacket'],
   [0, 1.25, 0.232, 0.34, 0.79, 0.01, 'inner'],

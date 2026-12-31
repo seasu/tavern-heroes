@@ -2,7 +2,7 @@
 import { M, clamp, lerp, rng, hex, mixColor, smooth } from './math.js';
 import { Renderer, Builder } from './gl.js';
 import { makeWorld, terrainMesh, waterData, floatMesh, gateMesh, nodeMesh, portalMesh, bellMesh, beastMesh, bossMesh, N, S, WATER, T, PLACES, CURRENT, curX } from './world.js';
-import { drawAvatar2, liuPal, XI2 } from './avatar2.js';
+import { drawAvatar2, liuPal, XI2, pickupJugMesh } from './avatar2.js';
 import { initAudio, unlockAudio, sfx, setMuted, muted, setSpirit } from './audio.js';
 import { REAL, geo, meters, offset, dirName, saveSpot } from './geo.js';
 import { TALES } from './stories.js';
@@ -32,6 +32,7 @@ const water = r.waterMesh(waterData(world));
 const floats = r.mesh(floatMesh());
 const gateM = r.mesh(gateMesh());
 const bell = r.mesh(bellMesh());
+const pickupJug = r.mesh(pickupJugMesh());
 const ground = (x, z) => world.height(x, z);
 const at = ([x, z]) => [x + 0.5, ground(x + 0.5, z + 0.5), z + 0.5];
 
@@ -1020,73 +1021,10 @@ $('#title .spirit').addEventListener('click', () => start('island'));
 $('#title .alt')?.addEventListener('click', () => start('island'));
 $('#again').addEventListener('click', () => location.reload());
 
-// ---------- 介紹影片：第一次開啟時自動播放，之後可從片頭／片尾按鈕重看 ----------
-const FILM_KEY = 'tavernheroes.filmSeen';
-const film = $('#film'), video = film.querySelector('video');
-function closeFilm() {
-  video.pause(); film.classList.remove('show', 'muted');
-  window.armTitle?.();
-  try { localStorage.setItem(FILM_KEY, '1'); } catch { }
-}
-// 手機直拿播直式（9:16），橫拿或電腦播橫式；播放中轉向就換檔、接著同一秒播
-const tall = matchMedia('(orientation: portrait)');
-function filmSrc() {
-  const v = tall.matches ? 'video/intro-portrait' : 'video/intro';
-  if (video.dataset.v === v) return false;
-  video.dataset.v = v; video.poster = v + '-poster.jpg'; video.src = v + '.mp4'; return true;
-}
-tall.addEventListener('change', () => {
-  if (!film.classList.contains('show')) return;
-  const at = video.currentTime, playing = !video.paused;
-  if (filmSrc()) video.addEventListener('loadedmetadata', () => { video.currentTime = at; if (playing) video.play().catch(() => { }); }, { once: true });
-});
-function openFilm() {
-  film.classList.add('show'); film.classList.remove('muted');
-  filmSrc(); video.muted = false; video.currentTime = 0;
-  // 瀏覽器常擋有聲自動播放：擋了就先靜音播放，顯示「點一下開聲音」
-  video.play().catch(() => { video.muted = true; film.classList.add('muted'); video.play().catch(() => { video.controls = true; }); });
-}
-video.addEventListener('ended', closeFilm);
-film.querySelector('.skip').addEventListener('click', e => { e.stopPropagation(); closeFilm(); });
-film.querySelector('.sound').addEventListener('click', e => { e.stopPropagation(); video.muted = false; film.classList.remove('muted'); video.play().catch(() => { }); });
-film.addEventListener('click', () => { if (video.muted) { video.muted = false; film.classList.remove('muted'); } else if (video.paused) video.play().catch(() => { }); else video.pause(); });
-for (const b of document.querySelectorAll('.film-btn')) b.addEventListener('click', e => { e.stopPropagation(); openFilm(); });
-// 每次開啟都先播介紹影片（可略過），之後才到主畫面
-const wantFilm = !params.has('play') && !params.has('geo') && !params.has('nofilm') && !params.has('demo');
-
-// ---------- 開場：點一下開始 ----------
-// 瀏覽器不讓影片自己有聲播放，要先有一次點擊；趁這一頁提示「加到主畫面」
-const launch = $('#launch'), A2HS_KEY = 'tavernheroes.a2hsShown';
-const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
-const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const mobile = ios || /Android/.test(ua);
-let a2hsShown = false, installEvt = null;
-try { a2hsShown = !!localStorage.getItem(A2HS_KEY); } catch { }
-const showA2hs = mobile && !standalone && !params.has('noa2hs');
-if (showA2hs) {
-  const box = launch.querySelector('.a2hs'), p = box.querySelector('p');
-  box.hidden = false;
-  // iOS 只有 Safari 能加到主畫面；LINE、FB、Chrome 等內建瀏覽器要先換到 Safari
-  if (ios) { const safari = !/CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV|Instagram/.test(ua); p.innerHTML = t(safari ? 'a2hsIos' : 'a2hsIosApp'); }
-  else p.innerHTML = t('a2hsOther');
-}
-// Android Chrome 會給安裝事件，可以直接跳出「安裝」視窗
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = launch.querySelector('.install'); b.hidden = false; launch.querySelector('.a2hs p').textContent = t('tipHomeAndroid'); });
-launch.querySelector('.install').addEventListener('click', async e => { e.stopPropagation(); if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => { }); installEvt = null; e.target.hidden = true; });
-// 已從主畫面開啟（獨立模式）：跳過開場提醒和介紹影片，直接到「啟程」主畫面（影片之後還能從選單看）
-if (standalone) launch.classList.remove('show');
-// 電腦版：不需要加到主畫面，直接播介紹影片（有聲被擋就先靜音播，點一下開聲音）
-else if (!mobile) { launch.classList.remove('show'); if (wantFilm) openFilm(); }
-else if (!params.has('play') && !params.has('geo') && !params.has('demo') && (wantFilm || (showA2hs && !a2hsShown))) {
-  launch.classList.add('show');
-  if (!wantFilm) launch.querySelector('.tip').hidden = true;
-  launch.querySelector('.go').addEventListener('click', () => {
-    launch.classList.remove('show');
-    try { localStorage.setItem(A2HS_KEY, '1'); } catch { }
-    if (wantFilm) openFilm();   // 這一下點擊讓影片可以直接有聲播放
-    else window.armTitle?.();
-  });
-}
+// 酒國英豪：直接顯示模式選單，不自動播放或提供介紹影片入口。
+// PWA manifest 保留，可由瀏覽器的安裝功能加到主畫面。
+$('#launch')?.classList.remove('show');
+window.armTitle?.();
 
 // 片頭「洋流」與「啟程」第一次滑開時的音效；音效通道要在第一次點擊時打開
 addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true });
@@ -1292,7 +1230,7 @@ function updateGame(dt) {
     if (m.taken) continue;
     if (Math.hypot(m.x - P.x, m.z - P.z) < 1.4 && Math.abs(P.y + 0.9 - m.y) < 2) {
       m.taken = true; G.collected++; sfx.pick();
-      burst(m.x, m.y, m.z, [0.6, 0.95, 1], 16, 3);
+      burst(m.x, m.y, m.z, [1, 0.74, 0.33], 16, 3);
       toast(t('plusOne', { n: avail() }));
     }
   }
@@ -1893,6 +1831,17 @@ function frame(dt) {
     M.translate(m, GATE[0] + 0.5, ground(GATE[0] + 0.5, bz) + Math.sin(G.t * 1.5) * 0.08, bz); M.scale(m, 1.45, 1.45, 1.45);
     r.draw(bossM, m, [1, 1, 1], 0.06 + 0.06 * Math.sin(G.t * 4));
   }
+  // 酒壺拾取物：原本的靈光座標、浮動、收集判定都保持不變。
+  const near = perk('lens') ? 14 : 9;
+  for (const mote of motes) {
+    if (mote.taken) continue;
+    const d = Math.hypot(mote.x-P.x,mote.z-P.z);
+    const vis = Math.max(G.sense > 0 ? 1 : 0, 0.35 + s*0.4, smooth(near+6,near,d));
+    const model = M.ident();
+    M.translate(model,mote.x,mote.y+Math.sin(G.t*2+mote.ph)*0.18,mote.z);
+    M.rotY(model,G.t*1.1+mote.ph);
+    r.draw(pickupJug,model,[1,1,1],0.12+0.42*vis);
+  }
   // 半透明：水、影子
   r.blend(1);
   r.drawWater(water, env);
@@ -1902,15 +1851,6 @@ function frame(dt) {
 
   // 加亮：靈光、光柱、粒子、山門
   r.blend(2);
-  const near = perk('lens') ? 14 : 9;   // 古蹟放大鏡：看得更遠
-  for (const m of motes) {
-    if (m.taken) continue;
-    const d = Math.hypot(m.x - P.x, m.z - P.z);
-    const vis = Math.max(G.sense > 0 ? 1 : 0, 0.35 + s * 0.4, smooth(near + 6, near, d));
-    const y = m.y + Math.sin(G.t * 2 + m.ph) * 0.18;
-    r.box(m.x, y, m.z, 0.34, 0.34, 0.34, [0.7, 1, 1], 1, vis, G.t * 2 + m.ph);
-    r.box(m.x, y, m.z, 0.8, 0.8, 0.8, [0.4, 0.85, 1], 1, vis * 0.25, -G.t + m.ph);
-  }
   for (const w of wilds) {
     if (w.gone) continue;
     const gy = ground(w.x, w.z);
