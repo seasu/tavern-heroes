@@ -31,7 +31,9 @@ const el = document.createElement('div');
 el.id = 'battle';
 el.innerHTML = `<canvas></canvas>
   <div class="game-kind" role="heading" aria-level="2"></div>
-  <header><b></b><div class="bar"><i></i></div><span class="hp"></span></header>
+  <header class="venue-tag"><b></b><span class="difficulty"></span><span class="hp sr-hud" aria-live="off"></span><div class="bar sr-hud"><i></i></div></header>
+  <div class="timer-hud" role="timer" aria-label=""><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle class="time-arc" cx="22" cy="22" r="19" pathLength="100"/></svg><span class="time-number">1:40</span></div>
+  <div class="round-hud" aria-label=""><div class="round-wins"><span class="round-caption"></span><div class="round-pips"></div></div><div class="round-losses"><span class="round-caption"></span><div class="round-pips"></div></div></div>
   <div class="msg"><h3></h3><p></p><button></button></div>
   <div class="vic"><div class="vimg"><img class="vb" alt=""></div><h2></h2><p class="vs"></p>
     <div class="vrw"><small></small><ul></ul></div><button></button></div>
@@ -40,12 +42,25 @@ document.body.appendChild(el);
 // 回合結算只覆蓋中央，不把底部輸入區換掉；原本開戰／失敗遮罩仍維持毛玻璃。
 const roundStyle=document.createElement('style');
 roundStyle.textContent=`#battle .game-kind{position:absolute;top:calc(14px + var(--st));left:50%;transform:translateX(-50%);width:calc(100% - 112px);text-align:center;font-size:22px;font-weight:850;line-height:1.25;color:#f2d299;letter-spacing:.06em;pointer-events:none}
-#battle header{left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 36px));right:auto;top:calc(54px + var(--st));gap:10px;font-weight:650}
-#battle header b{max-width:36%;font-weight:700}
-#battle .bar{height:4px;min-width:26px}
-#battle .hp{font-weight:650;color:#d6dfea}
+#battle .venue-tag{left:50%;transform:translateX(-50%);width:min(250px,calc(100% - 144px));right:auto;top:calc(48px + var(--st));display:flex;flex-direction:column;gap:3px;text-align:center;font-weight:600;line-height:1.28}
+#battle .venue-tag b{max-width:100%;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;color:#d6dfea;font-weight:650}
+#battle .venue-tag .difficulty{font-size:13px;letter-spacing:.12em;color:#edc985}
+#battle .sr-hud{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+#battle .timer-hud{position:absolute;right:calc(16px + var(--sr, 0px));top:calc(53px + var(--st));width:52px;height:52px;display:grid;place-items:center;pointer-events:none}
+#battle .timer-hud svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:2.4;fill:none}
+#battle .timer-hud .track{stroke:rgba(210,224,236,.12)}
+#battle .timer-hud .time-arc{stroke:#a6c8d3;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dasharray .3s,stroke .3s}
+#battle .timer-hud .time-number{font-size:16px;font-variant-numeric:tabular-nums;color:#f0f3f7;font-weight:700}
+#battle .round-hud{position:absolute;left:var(--hud-left,18px);top:var(--hud-top,366px);width:var(--hud-width,354px);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;pointer-events:none}
+#battle .round-hud>div{display:flex;flex-direction:column;gap:5px}
+#battle .round-hud .round-losses{align-items:flex-end}
+#battle .round-caption{color:#cad7e4;font-size:16px;font-weight:650;white-space:nowrap}
+#battle .round-pips{display:flex;gap:5px;align-items:center}
+#battle .round-pips i{display:block;width:10px;height:10px;border-radius:50%;background:rgba(208,221,235,.15)}
+#battle .round-wins .round-pips i.on{background:#f3cf8a;box-shadow:0 0 8px #f3cf8a66}
+#battle .round-losses .round-pips i.on{background:#ef9789}
 #battle .quit{border:0;background:transparent}
-#battle:has(.vic.show) .game-kind{display:none}
+#battle:has(.vic.show) :is(.game-kind,.timer-hud,.round-hud){display:none}
 #battle:has(.msg.round.show)::before{background:rgba(6,12,22,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
 #battle .msg.round{background:rgba(16,30,45,.97);border-color:rgba(239,207,139,.65);box-shadow:0 18px 70px #02070cbb;top:43%}
 #battle .msg.round h3{color:#efcf8b}
@@ -54,6 +69,8 @@ roundStyle.textContent=`#battle .game-kind{position:absolute;top:calc(14px + var
 document.head.appendChild(roundStyle);
 const cv = el.querySelector('canvas'), g = cv.getContext('2d');
 const bar = el.querySelector('.bar i'), hpEl = el.querySelector('.hp');
+const timerHud=el.querySelector('.timer-hud'),timerArc=timerHud.querySelector('.time-arc'),timerNumber=timerHud.querySelector('.time-number'),roundHud=el.querySelector('.round-hud');
+let hudCache='';
 const vic = el.querySelector('.vic');
 const msg = el.querySelector('.msg'), msgH = msg.querySelector('h3'), msgP = msg.querySelector('p'), msgB = msg.querySelector('button');
 
@@ -98,8 +115,9 @@ export function battle(node, lv = 0, realm = '', reward = []) {
 function start(node, lv, done, ph = 0) {
   S = { node, lv, done, ph, run: false, t: 0, drink: null, pur: 0, fx: [], shots: [], hitT: 0, hurt: 0, rings: [], blink: 2, shake: 0, win: 0, lay: null, game: null };
   size();
-  el.querySelector('header b').textContent = `${node.name} ${'★'.repeat(node.star || 1)}` + (node.boss ? ` ${ph + 1}/${BOSS_PHASES.length}` : '');
-  // BOSS 不會因為輸過而變簡單
+  el.querySelector('header b').textContent=node.name;
+  el.querySelector('.difficulty').textContent='★'.repeat(node.star||1)+(node.boss?` · ${ph+1}/${BOSS_PHASES.length}`:'');
+  hudCache='';
   const make=gameOf(node,ph);el.querySelector('.game-kind').textContent=t(make.label);
   S.game = make(api, { star: node.star || 1, ease: node.boss ? 0 : Math.min(2, tries[node.id] || 0) });
   bar.style.width = '0%';
@@ -123,7 +141,23 @@ const api = {
   // raw：數獨、畫符這種「做完才算完」的玩法不吃境界加成，不然會還沒解完就結束
   add(n, raw) { S.pur += raw ? n : n * (1 + 0.2 * S.lv) * (MODS.hungry ? 0.8 : 1); },
   perk: id => MODS.perk(id),
-  info(s) { hpEl.textContent = s; },
+  info(s) { if(hpEl.textContent!==s) hpEl.textContent=s; },
+  status({wins,target,miss,maxMiss,seconds,total}) {
+    const key=[wins,target,miss,maxMiss,seconds,total].join('/');
+    if(key===hudCache)return;hudCache=key;
+    const paint=(selector,label,count,max)=>{
+      const block=roundHud.querySelector(selector),pips=block.querySelector('.round-pips');
+      block.querySelector('.round-caption').textContent=t(label)+' '+count+'/'+max;
+      if(pips.children.length!==max)pips.replaceChildren(...Array.from({length:max},()=>document.createElement('i')));
+      Array.from(pips.children).forEach((d,i)=>d.classList.toggle('on',i<count));
+      block.setAttribute('aria-label',t(label)+' '+count+'/'+max);
+    };
+    paint('.round-wins','tavernWins',wins,target);paint('.round-losses','tavernLosses',miss,maxMiss);
+    timerNumber.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    timerHud.setAttribute('aria-label',t('tavernTime')+' '+timerNumber.textContent);
+    timerArc.style.strokeDasharray=Math.min(100,seconds/total*100)+' 100';
+    timerArc.style.stroke=seconds<=15?'#ef9789':'#a6c8d3';
+  },
   shoot(x, y, col) { S.shots.push({ x, y, x0: x, y0: y, t: 0, d: 0.35 + Math.random() * 0.2, col }); },
   burst(x, y, col, n = 14, sp = 160) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); S.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, col }); }
@@ -160,15 +194,17 @@ function size() {
   // 橫向：濁流與守護獸放左邊，玩法區占右邊整個高度
   if (w > h * 1.15) {
     const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 92 + sa('t');
-    const er = Math.min(lw * 0.32, (h - top) * 0.29);
-    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.45, er, gx: sl + lw / 2, gy: h - 40 - sb,
+    const er = Math.min(lw * 0.32, (h - top) * 0.23);
+    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.37, er, gx: sl + lw / 2, gy: h - 40 - sb,
       area: { x: x0 + (w - x0 - sr - aw) / 2, y: top, w: aw, h: h - top - 12 - sb } };
+    el.style.setProperty('--hud-left',(sl+18)+'px');el.style.setProperty('--hud-width',(lw-36)+'px');el.style.setProperty('--hud-top',(h-64-sb)+'px');
     return S.lay;
   }
-  const top = 92 + sa('t'), enemyH = Math.max(120, Math.min(320, h * 0.32)), bottom = 12 + sb;
+  const top = 100 + sa('t'), enemyH = Math.max(120, Math.min(305, h * (h<680 ? .25 : .295))), bottom = 12 + sb,hudH=43;
   const aw = Math.min(w, 460) - 32;
   S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.50, er: enemyH * 0.35, gx: w / 2, gy: h - 44,
-    area: { x: (w - aw) / 2, y: top + enemyH, w: aw, h: h - top - enemyH - bottom } };
+    area: { x: (w - aw) / 2, y: top + enemyH + hudH, w: aw, h: h - top - enemyH - hudH - bottom } };
+  el.style.setProperty('--hud-left',((w-aw)/2+12)+'px');el.style.setProperty('--hud-width',(aw-24)+'px');el.style.setProperty('--hud-top',(top+enemyH+4)+'px');
   return S.lay;
 }
 

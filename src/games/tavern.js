@@ -109,7 +109,7 @@ function table(A,{star,ease},mode){
  let own=[],opp=[],bid=null;
  const npcSkin=opponentHandStyle(A.node?.()?.id);
  const btn=(label,kind,value,fn)=>({label,kind,value,fn});
- const score=()=>A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:Math.ceil(S.clock)}));
+ const score=()=>{const seconds=Math.max(0,Math.ceil(S.clock));A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:seconds}));A.status?.({wins:S.wins,target,miss:S.miss,maxMiss,seconds,total:100+ease*20});};
  function result(r){
    S.roundResult=r;S.reveal=true;
    if(r>0){S.wins++;A.add(100/target,true);A.sfx.hit(S.wins);A.buzz();}

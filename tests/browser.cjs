@@ -50,7 +50,11 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await page.waitForFunction(()=>document.querySelector('#battle').classList.contains('show')&&!document.querySelector('#battle .msg').classList.contains('show'));
       await page.waitForTimeout(250);
       assert.equal(await page.locator('#battle .game-kind').textContent(),['台灣拳','三六九','大話骰','石頭剪刀布'][index]);
-      const headerBounds=await page.locator('#battle .game-kind').boundingBox();const statsBounds=await page.locator('#battle header').boundingBox();assert.ok(headerBounds.y+headerBounds.height<statsBounds.y,'game title above status with space');
+      const headerBounds=await page.locator('#battle .game-kind').boundingBox();const statsBounds=await page.locator('#battle header').boundingBox();assert.ok(headerBounds.y+headerBounds.height<statsBounds.y,'game title above venue with space');
+      const timerBounds=await page.locator('#battle .timer-hud').boundingBox();assert.ok(timerBounds.x>=statsBounds.x+statsBounds.width,'timer isolated to the right');
+      assert.match(await page.locator('#battle .timer-hud .time-number').textContent(),/^1:[34][0-9]$/);
+      assert.equal(await page.locator('#battle .round-wins .round-pips i.on').count(),0);assert.equal(await page.locator('#battle .round-losses .round-pips i.on').count(),0);
+      assert.ok(await page.locator('#battle .round-wins .round-pips i').count()>=4);
       await snap('0'+(index+1)+'-'+name+'-390x844');
       // Actual first fist round: click an upper-row choice, then its guess, across desktop and mobile.
       if(index===0){
@@ -63,13 +67,14 @@ if(out)fs.mkdirSync(out,{recursive:true});
        // NPC shows THREE fingers (toward player); player shows one and correctly guesses four.
        await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.55;});
        await page.mouse.click(coords.x+coords.dx,coords.y);await page.mouse.click(coords.x,coords.y+coords.dy);
-       await page.waitForFunction(()=>__battle.drinking());assert.ok(await page.evaluate(()=>__battle.pur()>0));
+       await page.waitForFunction(()=>__battle.drinking());assert.ok(await page.evaluate(()=>__battle.pur()>0));assert.equal(await page.locator('#battle .round-wins .round-pips i.on').count(),1);
+       const timerBefore=await page.locator('#battle .time-number').textContent();
        await page.evaluate(()=>{Math.random=window.__oldRandom;delete window.__oldRandom;});
        await page.waitForTimeout(470);
        await snap('01a-opponent-sips-390x844');
        const result=page.locator('#battle .msg.round.show');
        await result.waitFor({state:'visible'});assert.equal(await result.locator('button').textContent(),'繼續');assert.match(await result.locator('p').textContent(),/酒仙：3 指/);assert.match(await result.locator('p').textContent(),/合計 4/);
-       await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');
+       await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');assert.equal(await page.locator('#battle .time-number').textContent(),timerBefore,'timer paused during drinking and result');
        await snap('01b-fist-result-390x844');
        await result.locator('button').click();await result.waitFor({state:'hidden'});
        await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);await result.waitFor({state:'visible'});

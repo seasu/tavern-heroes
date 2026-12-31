@@ -1825,6 +1825,7 @@ Object.assign(S, {
     "宗匠"
   ]
 });
+Object.assign(S,{tavernWins:['勝局','Wins','勝ち'],tavernLosses:['敗局','Losses','負け'],tavernTime:['剩餘時間','Time remaining','残り時間']});
 const IDX = { zh: 0, en: 1, ja: 2 }[lang];
 export function t(key, vars) {
   const e = S[key]; if (!e) return key;
