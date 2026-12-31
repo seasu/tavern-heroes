@@ -24,6 +24,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify Tavern Heroes rules and venue data
         run: node tests/tavern.mjs
+      - name: Verify desktop and mobile game entry in Chrome
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/tavern-browser" playwright
+          python3 -m http.server 8876 > "$RUNNER_TEMP/tavern-server.log" 2>&1 &
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/tavern-browser/node_modules/playwright"
+          export CHROME_PATH="$(command -v google-chrome)"
+          node tests/browser.cjs
       - uses: actions/configure-pages@v5
       - name: Stamp module versions
         run: python3 tools/stamp-version.py
