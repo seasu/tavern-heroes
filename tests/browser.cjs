@@ -53,26 +53,37 @@ if(out)fs.mkdirSync(out,{recursive:true});
       // Actual first fist round: click an upper-row choice, then its guess, across desktop and mobile.
       if(index===0){
        const coords=await page.evaluate(()=>{
-         const w=innerWidth,h=innerHeight,wide=w>h*1.15;
-         let x,y,aw,ah;if(wide){const lw=Math.max(170,Math.min(w*.36,320));aw=Math.min(w-lw-16,560);x=lw+(w-lw-aw)/2;y=56;ah=h-68;}
-         else{const eh=Math.max(120,Math.min(240,h*.26));aw=Math.min(w,460)-32;x=(w-aw)/2;y=56+eh;ah=h-56-eh-76;}
-         const bh=Math.max(46,Math.min(82,(ah-175-16)/2)),bw=(aw-20-16)/3;
-         return {x:x+10+bw/2,dx:bw+8,y:y+ah-10-2*bh-8+bh/2};
+         const {area:a,ey,er}=__battle.layout(),h=innerHeight,w=innerWidth;
+         const bh=Math.max(46,Math.min(82,(a.h-175-16)/2)),bw=(a.w-20-16)/3;
+         return {x:a.x+10+bw/2,dx:bw+8,dy:bh+8,y:a.y+a.h-10-2*bh-8+bh/2,area:a,er,ey,w,h};
        });
-       await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.0001;});
-       await page.mouse.click(coords.x+coords.dx,coords.y);await page.mouse.click(coords.x,coords.y);
+       if(viewport.width===390){assert.ok(coords.area.y>330,'opponent has expanded portrait area');assert.ok(coords.area.y+coords.area.h>820,'controls fill former avatar area');}
+       // NPC shows THREE fingers (toward player); player shows one and correctly guesses four.
+       await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.55;});
+       await page.mouse.click(coords.x+coords.dx,coords.y);await page.mouse.click(coords.x,coords.y+coords.dy);
        await page.waitForFunction(()=>__battle.drinking());assert.ok(await page.evaluate(()=>__battle.pur()>0));
        await page.evaluate(()=>{Math.random=window.__oldRandom;delete window.__oldRandom;});
        await page.waitForTimeout(470);
        await snap('01a-opponent-sips-390x844');
        const result=page.locator('#battle .msg.round.show');
-       await result.waitFor({state:'visible'});assert.equal(await result.locator('button').textContent(),'繼續');assert.match(await result.locator('p').textContent(),/合計/);
+       await result.waitFor({state:'visible'});assert.equal(await result.locator('button').textContent(),'繼續');assert.match(await result.locator('p').textContent(),/酒仙：3 指/);assert.match(await result.locator('p').textContent(),/合計 4/);
        await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');
        await snap('01b-fist-result-390x844');
        await result.locator('button').click();await result.waitFor({state:'hidden'});
        await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);await result.waitFor({state:'visible'});
        await result.locator('button').click();await result.waitFor({state:'hidden'});
        console.log('PASS fist result remains through Continue; next round works',viewport);
+      }
+      if(index===3){
+       const point=await page.evaluate(()=>{const a=__battle.layout().area;const bh=Math.max(46,Math.min(82,a.h-183)),bw=(a.w-36)/3;return {x:a.x+10+2*(bw+8)+bw/2,y:a.y+a.h-10-bh/2};});
+       // Lion paper (five fingers) vs player scissors, actual reveal before the dialog.
+       await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.4;});
+       await page.mouse.click(point.x,point.y);
+       await page.waitForFunction(()=>__battle.drinking());
+       await page.evaluate(()=>{Math.random=window.__oldRandom;delete window.__oldRandom;});
+       await page.waitForTimeout(470);await snap('04a-lion-hand-390x844');
+       await page.locator('#battle .msg.round.show').waitFor({state:'visible'});
+       await page.locator('#battle .msg.round.show button').click();
       }
       await page.locator('#battle .quit').click();
       await page.waitForFunction(()=>__game.G.state==='play');

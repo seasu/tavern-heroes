@@ -57,9 +57,6 @@ const BEASTS = { elephant: 'elephant', tiger: 'tiger', leopard: 'leopard', lion:
 const SPR = {};
 for (const [id, k] of Object.entries(BEASTS)) { const im = new Image(); im.src = `img/beasts/${k}.png`; SPR[id] = im; }
 const tint = document.createElement('canvas'), tg = tint.getContext('2d');
-// 下方是玩家自己的頭像
-const me = new Image();
-function loadMe() { let v = 'liu'; try { v = localStorage.getItem('th-avatar') || 'liu'; } catch { } me.src = v.startsWith('data:') ? v : `img/avatars/${v}.jpg`; }
 // 隨時可以離開：門不會開，之後再回來挑戰
 const quitB = el.querySelector('.quit');
 quitB.addEventListener('click', e => {
@@ -78,7 +75,6 @@ export function battle(node, lv = 0, realm = '', reward = []) {
     tries[node.id] = tries[node.id] || 0;
     REWARD = reward; vic.classList.remove('show');
     el.classList.add('show');
-    loadMe();
     start(node, lv, resolve); quitB.setAttribute('aria-label', t('battleQuit'));
     const make = gameOf(node);
     const pure = RAW.has(make.key);   // 做完才算完的玩法不吃境界加成與飢餓
@@ -155,14 +151,14 @@ function size() {
   // 橫向：濁流與守護獸放左邊，玩法區占右邊整個高度
   if (w > h * 1.15) {
     const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 56;
-    const er = Math.min(lw * 0.3, (h - top) * 0.24);
-    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.36, er, gx: sl + lw / 2, gy: h - 40 - sb,
+    const er = Math.min(lw * 0.32, (h - top) * 0.29);
+    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.45, er, gx: sl + lw / 2, gy: h - 40 - sb,
       area: { x: x0 + (w - x0 - sr - aw) / 2, y: top, w: aw, h: h - top - 12 - sb } };
     return S.lay;
   }
-  const top = 56, enemyH = Math.max(120, Math.min(240, h * 0.26)), bottom = 76;
+  const top = 56 + sa('t'), enemyH = Math.max(130, Math.min(320, h * 0.34)), bottom = 12 + sb;
   const aw = Math.min(w, 460) - 32;
-  S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.48, er: enemyH * 0.36, gx: w / 2, gy: h - 44,
+  S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.50, er: enemyH * 0.35, gx: w / 2, gy: h - 44,
     area: { x: (w - aw) / 2, y: top + enemyH, w: aw, h: h - top - enemyH - bottom } };
   return S.lay;
 }
@@ -278,15 +274,7 @@ function draw(L) {
   }
   g.globalAlpha = 1;
   g.save(); S.game.draw(); g.restore();
-  // 下方：玩家頭像，光彈從這裡出發
-  const gr = 30 + win * 6;
-  const glow = g.createRadialGradient(L.gx, L.gy, 4, L.gx, L.gy, gr + 16 + win * 70);
-  glow.addColorStop(0, `rgba(255,207,90,${0.5 + win * 0.4})`); glow.addColorStop(1, 'rgba(255,207,90,0)');
-  g.fillStyle = glow; g.beginPath(); g.arc(L.gx, L.gy, gr + 16 + win * 70, 0, 6.283); g.fill();
-  if (me.complete && me.naturalWidth) {
-    g.save(); g.beginPath(); g.arc(L.gx, L.gy, gr, 0, 6.283); g.clip(); g.drawImage(me, L.gx - gr, L.gy - gr, gr * 2, gr * 2); g.restore();
-  }
-  g.strokeStyle = '#ffcf5a'; g.lineWidth = 2.5; g.beginPath(); g.arc(L.gx, L.gy, gr, 0, 6.283); g.stroke();
+  // 酒桌對戰不需要底部玩家頭像：保留整個區域給操作和對手立繪。
   for (const q of S.shots) { g.fillStyle = q.col; g.globalAlpha = 0.9; g.fillRect(q.x - 4, q.y - 4, 8, 8); }
   for (const q of S.fx) { g.globalAlpha = Math.min(1, q.life * 2); g.fillStyle = q.col; g.fillRect(q.x - 3, q.y - 3, 6, 6); }
   g.globalAlpha = 1;
@@ -354,7 +342,7 @@ function drinkCup(x,y,sz,k){
   g.restore();
 }
 function drawBeast(L,spr,p,win,T){
-  const sz=Math.min(L.er*2.9,L.w*.62),cx=L.ex,cy=L.ey+Math.sin(T*1.6)*3;
+  const sz=Math.min(L.er*2.9,L.w>L.h*1.15?L.ex*1.84:L.w*.82),cx=L.ex,cy=L.ey+Math.sin(T*1.6)*3;
   const [fx,fy]=FACE[S.node.id]||[.53,.28],drink=S.drink,raise=drink?Math.min(1,drink.elapsed/.3,(1.25-drink.elapsed)/.3):0;
   const px=Math.max(1,Math.round(sz*Math.min(2,devicePixelRatio||1)));
   if(tint.width!==px){tint.width=tint.height=px;}
@@ -375,4 +363,4 @@ function drawBeast(L,spr,p,win,T){
   g.restore();
 }
 // 測試用：在主控台把這一關直接淨化滿
-window.__battle = { fill() { if (S && S.run) S.pur = 100; }, game: () => S && S.game, pur: () => S && S.pur, drinking: () => !!S?.drink };
+window.__battle = { fill() { if (S && S.run) S.pur = 100; }, game: () => S && S.game, pur: () => S && S.pur, drinking: () => !!S?.drink, layout: () => S?.lay };

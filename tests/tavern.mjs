@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fistResult,clapCount,rpsResult,diceCount,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
+import {fistResult,clapCount,rpsResult,diceCount,opponentHandStyle,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
 import {VENUES, GEO_READY, applyVenue} from '../src/venues.js';
 for(let a=0;a<=5;a++)for(let b=0;b<=5;b++)for(let x=0;x<=10;x++)for(let y=0;y<=10;y++){
  assert.equal(fistResult(a,x,b,y),(x===a+b?1:0)-(y===a+b?1:0));
@@ -48,3 +48,10 @@ try {
  modal.done();modal=null;game.down(60,510);game.down(60,510);assert.equal(modal?.title,'tavernTie');
  console.log('PASS result remains until Continue; controls cannot accept input while result is shown');
 }finally{Math.random=prevRandom;}
+
+const pawnIds=['elephant','tiger','leopard','lion','city','sea','peak','boss','wufenpu','cihcheng','xinzhuang','wanhua','baoan','zaichun','shipai'];
+assert.equal(new Set(pawnIds.map(id=>JSON.stringify(opponentHandStyle(id)))).size,15);
+const angles=[];const gg=new Proxy({}, {get:(_,k)=>k==='rotate'?(a=>angles.push(a)):no,set:()=>true});
+const aa={g:gg,t:k=>k,node:()=>({id:'elephant'}),lay:{area:{x:16,y:350,w:358,h:482}},info:no,rr:no,roundResult:no};
+taiwanFist(aa,{star:1,ease:0}).draw();assert.ok(angles.includes(Math.PI),'opponent palm rotates toward the player');
+console.log('PASS 15 character-specific palms and opponent-facing rotation');

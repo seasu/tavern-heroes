@@ -21,17 +21,65 @@ function text(g,s,x,y,size=16,col=ink,weight=600,width=Infinity){
 function grad(g,x0,y0,x1,y1,c1,c2){const z=g.createLinearGradient(x0,y0,x1,y1);if(!z)return c1;z.addColorStop(0,c1);z.addColorStop(1,c2);return z;}
 function circle(g,x,y,r,fill,stroke){g.beginPath();g.arc(x,y,r,0,Math.PI*2);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.6;g.stroke();}}
 function path(g,coords,col,width=2){g.beginPath();g.moveTo(...coords[0]);coords.slice(1).forEach(v=>g.lineTo(...v));g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();}
-function hand(A,x,y,s,n,col=gold,mirror=false){
- const g=A.g;g.save();g.translate(x,y);g.scale((mirror?-1:1)*s/100,s/100);
- const fill=grad(g,-35,-42,28,38,'#f1d4a6','#9d6c47'),edge=col;
- // 可伸出的指頭按照拳型排列；沒有使用 emoji 圖示。
+// 對手掌型沿用獸靈立繪的配色與材質，而不是複製玩家的人手。
+const PALMS={
+ elephant:['#a5d4cb','#367b7c','#d4e8d3','#256263','jade'], tiger:['#ffd28e','#c77a32','#fff0cf','#38404b','stripe'],
+ leopard:['#f1c76f','#c08a3b','#fff0b4','#62402a','spot'], lion:['#cd6549','#8d3935','#ffcd75','#ae5744','mane'],
+ city:['#8adbc0','#267e74','#ddedac','#bd9d52','scale'], sea:['#66b5c2','#236179','#a9e6ef','#184759','shell'],
+ peak:['#566572','#202c3a','#edf0dd','#cdb16f','bear'], boss:['#77738a','#2c3142','#dab2ee','#9872b9','obsidian'],
+ wufenpu:['#f7e6cc','#c67b44','#fff6df','#303647','calico'], cihcheng:['#f1b771','#c5753f','#fff0d6','#d8ad59','stripe'],
+ xinzhuang:['#bf9464','#785335','#ead8ae','#53402d','stripe'], wanhua:['#596573','#233044','#b2c6d4','#927647','paw'],
+ baoan:['#f7f3eb','#c3c5c6','#fffbee','#bd9e61','paw'], zaichun:['#edf0e8','#a6b2bd','#f4fafa','#c44747','tux'],
+ shipai:['#cbb395','#776153','#f7e9d5','#617a98','siamese']
+};
+export const opponentHandStyle=id=>PALMS[id]||PALMS.boss;
+function hand(A,x,y,s,n,col=gold,mirror=false,skin=null,down=false){
+ const g=A.g;g.save();g.translate(x,y);
+ // 從對桌看：酒仙手腕朝畫面上方，指尖朝玩家。玩家維持原朝向。
+ if(down)g.rotate(Math.PI);
+ g.scale((mirror?-1:1)*s/100,s/100);
+ const [light,dark,edge,cuff,kind]=skin||['#f1d4a6','#9d6c47',col,'#233f56','human'];
+ const fill=grad(g,-35,-42,28,38,light,dark);
+ const furry=['stripe','spot','paw','calico','tux','siamese','bear','mane'].includes(kind);
+ const rigid=['jade','shell','scale','obsidian'].includes(kind);
  for(let i=0;i<4;i++){
    const xx=-25+i*15,extended=i<n,hh=extended?[49,58,52,42][i]:18, yy=extended?9-hh:-5;
-   rect(A,xx,yy,13,hh,6,fill,edge);
+   // 何種掌型都保持五指手勢判讀：伸出指與握拳指節清楚分離。
+   rect(A,xx,yy,13,hh,rigid?3:6,fill,edge);
+   if(skin){
+     if(extended&&furry){rect(A,xx+2,yy+3,9,9,4,kind==='tux'?'#454f61':light,edge);}
+     if(extended&&rigid)path(g,[[xx+2,yy+12],[xx+11,yy+12]],edge,1.5);
+     if(extended&&kind==='stripe')path(g,[[xx+1,yy+21],[xx+6,yy+17],[xx+11,yy+22]],'#7b4c30',2.1);
+     if(!extended)path(g,[[xx+2,yy+4],[xx+11,yy+4]],edge,1.25);
+   }
  }
- rect(A,-29,-4,58,44,14,fill,edge);
- g.save();g.translate(-25,15);g.rotate(n===5?-.65:.55);rect(A,-9,-26,16,n===5?39:26,7,fill,edge);g.restore();
- rect(A,-17,31,37,15,5,'#233f56',edge);path(g,[[-13,4],[0,10],[13,5]],'#7d583d',1.2);
+ rect(A,-29,-4,58,44,rigid?8:14,fill,edge);
+ if(skin){
+   if(kind==='jade'){
+      rect(A,-24,2,48,30,6,'#6ab2a9',edge);path(g,[[-17,14],[-9,7],[3,7],[11,15],[5,21],[-6,21],[-9,15]],'#b9e2d4',2.5);
+   }else if(kind==='stripe'){
+      for(const y0 of [5,24]){path(g,[[-25,y0],[-15,y0+7],[-7,y0+5]],'#5a382b',3.2);path(g,[[25,y0],[15,y0+7],[7,y0+5]],'#5a382b',3.2);}
+   }else if(kind==='spot'){
+      for(const [px,py] of [[-19,7],[16,8],[-14,25],[18,27],[0,17]])circle(g,px,py,4.4,'#7f5c34','#4c3423');
+   }else if(kind==='scale'||kind==='shell'){
+      for(const [px,py] of [[0,4],[-12,15],[12,15],[0,26]])path(g,[[px-8,py],[px,py+5],[px+8,py],[px,py-5],[px-8,py]],edge,1.6);
+   }else if(kind==='calico'||kind==='tux'||kind==='siamese'){
+      rect(A,-23,0,18,18,7,kind==='calico'?'#bf7744':kind==='tux'?'#344152':'#6e6156',null);
+      if(kind==='calico')rect(A,8,17,16,14,5,'#42404a',null);
+      circle(g,0,18,12,kind==='siamese'?'#ad9080':'#d7a8a2',edge);
+   }else if(kind==='obsidian'){
+      path(g,[[-22,0],[-13,13],[-18,22],[1,32],[6,22],[19,20],[24,5]],'#af9cc8',2);
+   }else{
+      // 毛掌肉墊/鬃毛掌背，輪廓仍與該角色的立繪相符。
+      circle(g,0,19,14,kind==='mane'?'#e2a066':kind==='bear'?'#8a9298':'#cda4a4',edge);
+      if(kind==='mane')path(g,[[-25,12],[-20,23],[-15,28],[0,33],[15,28],[20,23],[25,12]],'#af443c',2.6);
+   }
+ }
+ // 第五指拇指在五指時張開，不額外增加假指；零指時收在掌側。
+ g.save();g.translate(-25,15);g.rotate(n===5?-.65:.55);rect(A,-9,-26,16,n===5?39:26,rigid?4:7,fill,edge);g.restore();
+ rect(A,-17,31,37,15,rigid?3:5,cuff,edge);
+ if(skin)path(g,[[-12,35],[12,35]],edge,2);
+ else path(g,[[-13,4],[0,10],[13,5]],'#7d583d',1.2);
  g.restore();
 }
 function die(A,x,y,s,n,hidden=false,t=0){
@@ -45,11 +93,11 @@ function die(A,x,y,s,n,hidden=false,t=0){
  for(const [px,py] of spots[n]||[])circle(g,px,py,s*.071,n===1||n===4?'#a34036':'#26384a');}
  g.restore();
 }
-function clap(A,x,y,s,n){const g=A.g;hand(A,x-s*.18,y,s*.76,5,gold,false);hand(A,x+s*.18,y,s*.76,5,ice,true);path(g,[[x-7,y-s*.51],[x,y-s*.64],[x+7,y-s*.51]],gold,2);if(n===2)path(g,[[x-s*.37,y-s*.39],[x-s*.46,y-s*.51]],gold,2);}
-function badge(A,x,y,s,kind,value,col=gold){
+function clap(A,x,y,s,n,skin=null,down=false){const g=A.g;hand(A,x-s*.18,y,s*.76,5,gold,false,skin,down);hand(A,x+s*.18,y,s*.76,5,ice,true,skin,down);path(g,[[x-7,y-s*.51],[x,y-s*.64],[x+7,y-s*.51]],gold,2);if(n===2)path(g,[[x-s*.37,y-s*.39],[x-s*.46,y-s*.51]],gold,2);}
+function badge(A,x,y,s,kind,value,col=gold,skin=null,down=false){
  const g=A.g;
- if(kind==='hand')hand(A,x,y,s,value,col);
- else if(kind==='clap')clap(A,x,y,s,value);
+ if(kind==='hand')hand(A,x,y,s,value,col,false,skin,down);
+ else if(kind==='clap')clap(A,x,y,s,value,skin,down);
  else if(kind==='die')die(A,x,y,s*.83,value,false,A.time);
  else if(kind==='open'){circle(g,x,y,s*.31,'#162d44',col);path(g,[[x-s*.18,y],[x+s*.18,y],[x+s*.1,y-s*.08]],col,2);path(g,[[x+s*.18,y],[x+s*.1,y+s*.08]],col,2);text(g,'?',x,y-s*.15,17,col,900);}
  else {circle(g,x,y,s*.33,'#1a3851',col);text(g,value,x,y,Math.max(18,s*.46),col,850);}
@@ -59,6 +107,7 @@ function table(A,{star,ease},mode){
  const T=(k,v={})=>A.t(k==='tavernNPC'&&A.node ? (A.node().wild?'tavernWanderer':A.node().boss?'tavernFinal':'tavernMaster') : k,v), target=Math.max(3,3+star), maxMiss=5+ease;
  const S={wins:0,miss:0,wait:0,clock:100+ease*20,phase:'',buttons:[],n:1,hand:null,npcHand:null,guess:null,npcGuess:null,playerMove:null,npcMove:null,npcNum:0,reveal:false,roundResult:null,actual:null};
  let own=[],opp=[],bid=null;
+ const npcSkin=opponentHandStyle(A.node?.()?.id);
  const btn=(label,kind,value,fn)=>({label,kind,value,fn});
  const score=()=>A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:Math.ceil(S.clock)}));
  function result(r){
@@ -116,8 +165,8 @@ function table(A,{star,ease},mode){
        rect(A,left,cy-hh*.39,w-24,hh*.78,12,grad(g,left,cy-hh/2,right,cy+hh/2,which?'#243d54':'#44382f',which?'#14283e':'#281e21'),which?'#76a4c77e':'#c6a16b7e');
        const ring=Math.min(handSize*.62,hh*.36);
        circle(g,C,cy,ring,'#192737',col);
-       if(value==null){g.save();g.globalAlpha=.30;hand(A,C,cy,handSize,0,col,which);g.restore();circle(g,C+ring*.73,cy-ring*.55,12,'#102439',col);text(g,'?',C+ring*.73,cy-ring*.55,16,col,900);}
-       else hand(A,C,cy,handSize,value,col,which);
+       if(value==null){g.save();g.globalAlpha=.30;hand(A,C,cy,handSize,0,col,false,which?npcSkin:null,which);g.restore();circle(g,C+ring*.73,cy-ring*.55,12,'#102439',col);text(g,'?',C+ring*.73,cy-ring*.55,16,col,900);}
+       else hand(A,C,cy,handSize,value,col,false,which?npcSkin:null,which);
        text(g,T(which?'tavernNPC':'tavernYou'),x+w*.19,cy,16,col,800,w*.30);
        let detail='';
        if(mode==='fist'){
@@ -140,7 +189,7 @@ function table(A,{star,ease},mode){
    } else {
      const current=S.reveal?S.n-1:S.n,npc=S.npcNum;
      text(g,T('tavernNPC'),x+w*.22,y+18,16,ice,700);
-     const nc=clapCount(npc);badge(A,x+w*.22,Y,fs*.9,nc?'clap':'number',nc||npc,ice);
+     const nc=clapCount(npc);badge(A,x+w*.22,Y,fs*.9,nc?'clap':'number',nc||npc,ice,npcSkin,true);
      const cx=x+w*.68;circle(g,cx,Y,r*.26,'#203b53',gold);
      circle(g,cx,Y,r*.28,null,'rgba(239,207,139,'+pulse*.58+')');
      text(g,T('tavernYou'),cx,y+18,16,gold,700);text(g,current,cx,Y,Math.min(46,fs*.65),gold,900);
