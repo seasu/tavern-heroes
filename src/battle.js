@@ -78,7 +78,7 @@ export function battle(node, lv = 0, realm = '', reward = []) {
       + (MODS.hungry && !pure ? '\n' + t('hungryNote') : '');
     if (node.boss) showMsg(t('bossTitle', { name: node.name }), t('bossTip') + note + '\n\n' + t('bossPhase', { n: 1, m: BOSS_PHASES.length }) + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
     else if (node.wild) showMsg(t('wildTitle', { name: node.name }), t('wildTip') + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
-    else showMsg(SPR[node.id] ? t('battleBeast', { beast: t('beast_' + node.id) }) : t('battleTitle', { name: node.name }), t('tavernChallenge') + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
+    else showMsg(t('battleTitle', { name: node.name }), t('tavernChallenge') + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
   });
 }

@@ -1,0 +1,27 @@
+name: Tavern Heroes QA
+on:
+  push:
+    branches: ['sprint/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rules and mesh tests
+        run: node tests/tavern.mjs && node tests/map.mjs
+      - name: Desktop and mobile browser checks
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/tavern-browser" playwright
+          python3 -m http.server 8876 > "$RUNNER_TEMP/tavern-server.log" 2>&1 &
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/tavern-browser/node_modules/playwright"
+          export CHROME_PATH="$(command -v google-chrome)"
+          export QA_SCREENSHOTS_DIR="$RUNNER_TEMP/tavern-qa"
+          node tests/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tavern-ui-390x844
+          path: ${{ runner.temp }}/tavern-qa
+          if-no-files-found: warn

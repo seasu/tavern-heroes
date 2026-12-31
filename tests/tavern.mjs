@@ -16,7 +16,7 @@ const no=()=>{},g=new Proxy({}, {get:()=>no,set:()=>true});
 for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
  for(const fn of [taiwanFist,rhythm369,liarDice,rockPaper]){
   let info='',pur=0, lost=false;
-  const api={g,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,lose:()=>{lost=true}};
+  const api={g,t:(k,v)=>k==='tavernScore'?('勝 '+v.w):k,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,lose:()=>{lost=true}};
   const game=fn(api,{star:1,ease:0});assert.match(info,/勝 0/);game.draw();game.tick(.1);game.down(area.x+area.w/2,area.y+area.h-20);game.draw(); assert.equal(lost,false);
   game.tick(110);game.tick(110);assert.equal(lost,true,fn.key+' timeout');
  }

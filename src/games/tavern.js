@@ -1,79 +1,156 @@
-// 酒國英豪：保留洋流的戰鬥介面，替換為純虛擬酒桌遊戲。
-// 規則參考 https://www.qqtaro.com/games/{5,3,7,174}/；這是單人對 NPC 的改編版本。
-export const fistResult = (a,g,b,h) => (g===a+b) - (h===a+b);
-export const clapCount = n => [...String(n)].filter(c=>'369'.includes(c)).length;
-export const rpsResult = (a,b) => (a-b+3)%3===0?0:(a-b+3)%3===1?1:-1; // 石、布、剪
-export const diceCount = (a,b,p) => [...a,...b].filter(x=>x===p).length;
-const random = n => Math.floor(Math.random()*n);
-const dice = () => Array.from({length:5},()=>1+random(6));
-const labels = {fist:'台灣拳',rhythm:'三六九',liar:'大話骰',rps:'石頭剪刀布'};
-const moves = ['石頭','布','剪刀'];
+// 酒桌挑戰：沿用洋流戰鬥框架與粒子，純 Canvas 向量圖形，沒有新增執行期依賴。
+export const fistResult=(a,g,b,h)=>(g===a+b)-(h===a+b);
+export const clapCount=n=>[...String(n)].filter(c=>'369'.includes(c)).length;
+export const rpsResult=(a,b)=>(a-b+3)%3===0?0:(a-b+3)%3===1?1:-1;
+export const diceCount=(a,b,p)=>[...a,...b].filter(x=>x===p).length;
+const rand=n=>Math.floor(Math.random()*n), dice=()=>Array.from({length:5},()=>1+rand(6));
+const limit=(n,a,b)=>Math.max(a,Math.min(b,n));
+const modes={fist:'tavernFist',rhythm:'tavern369',liar:'tavernDice',rps:'tavernRPS'};
+const moveKeys=['tavernRock','tavernPaper','tavernScissors'];
+const fingers=[0,5,2];
+const gold='#efcf8b', ice='#8bd6f5', ink='#edf5fd', muted='#a4b8ce';
 
-function table(A,{star,ease},mode) {
-  const target = Math.max(3, 3 + star), maxMiss = 5 + ease, state = {wins:0,miss:0,wait:0,clock:100+ease*20,msg:'',round:1,hand:null,buttons:[],n:1};
-  let own=[],opp=[],bid=null;
-  const score = () => A.info(`勝 ${state.wins}/${target}　失手 ${state.miss}/${maxMiss}　${Math.ceil(state.clock)} 秒`);
-  function result(r,msg) {
-    state.msg=msg; state.wait=1.05; state.buttons=[];
-    if(r>0){state.wins++; A.add(100/target,true); A.sfx.hit(state.wins); const l=A.lay; A.shoot(l.gx,l.gy,'#f3cf8b'); A.buzz();}
-    else if(r<0){state.miss++; A.hurt();}
-    score();
-  }
-  const legalGuesses = n => Array.from({length:6},(_,i)=>n+i).filter(n=>n!==5);
-  function next() {
-    state.hand=null;
-    if(mode==='fist'){state.msg='先選你要伸出的手指（0–5）';state.buttons=Array.from({length:6},(_,i)=>[String(i),()=>selectHand(i)]);}
-    if(mode==='rhythm'){
-      // NPC 在玩家前喊一個數字，玩家接下個數字；含 3、6、9 的位數要以拍手代替。
-      const npc=state.n; state.n++; let cl=clapCount(state.n);
-      state.msg=`NPC：${clapCount(npc)?'👏'.repeat(clapCount(npc)):npc}\n輪到你：${state.n}`;
-      state.buttons=[[String(state.n),()=>rhythm(0)],['👏',()=>rhythm(1)],['👏👏',()=>rhythm(2)]];
-    }
-    if(mode==='rps'){state.msg='請出拳！'; state.buttons=moves.map((m,i)=>[m,()=>{const j=random(3),r=rpsResult(i,j);result(r,`你：${m}　NPC：${moves[j]}\n${r===0?'平手':r>0?'你贏了':'NPC 贏了'}`);}]);}
-    if(mode==='liar'){
-      own=dice();opp=dice();const face=1+random(6),count=Math.max(1,Math.min(9,opp.filter(x=>x===face).length+random(3)));
-      bid={count,face}; showBid();
-    }
-  }
-  function selectHand(n){state.hand=n;state.msg=`你伸出 ${n} 根，猜雙方總數（本版不喊 5）`;state.buttons=legalGuesses(n).map(g=>[String(g),()=>{
-    const b=random(6),gs=legalGuesses(b),h=gs[random(gs.length)],r=fistResult(n,g,b,h);
-    result(r,`你：${n} 根／喊 ${g}　NPC：${b} 根／喊 ${h}\n總和 ${n+b}・${r===0?'平手':r>0?'你贏了':'NPC 贏了'}`);
-  }]);}
-  function rhythm(n){let c=clapCount(state.n);result(n===c?1:-1,n===c?'節奏正確！':`應該喊：${c?'👏'.repeat(c):state.n}`);state.n++;}
-  function showBid(){
-    state.msg=`你的骰：${own.join('  ')}\nNPC：至少 ${bid.count} 顆 ${bid.face} 點（全場 10 顆）`;
-    const moves=[['開骰',()=>settle(true)]];
-    if(bid.face<6)moves.push([`${bid.count} 顆 ${bid.face+1} 點`,()=>raise(bid.count,bid.face+1)]);
-    if(bid.count<10)moves.push([`${bid.count+1} 顆 1 點`,()=>raise(bid.count+1,1)]);
-    state.buttons=moves;
-  }
-  function settle(playerChallenges){
-    const actual=diceCount(own,opp,bid.face),truth=actual>=bid.count;
-    const win=playerChallenges?!truth:truth;
-    result(win?1:-1,`你的骰：${own.join(' ')}　NPC：${opp.join(' ')}\n${bid.face} 點有 ${actual} 顆，${win?'你贏了':'NPC 贏了'}`);
-  }
-  function raise(count,face){
-    bid={count,face};
-    // NPC 只依自己的骰及機率決定開骰，不偷讀玩家的骰。
-    const seen=opp.filter(x=>x===face).length;
-    if(count>=10||count>seen+2||random(3)===0){settle(false);return;}
-    if(face<6)bid.face++;else{bid.count++;bid.face=1;}
-    showBid();
-  }
-  const rects=()=>{const a=A.lay.area,b=state.buttons,n=b.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols);
-    const w=(a.w-8*(cols+1))/cols, h=Math.max(32,Math.min(55,(a.h-90)/Math.max(1,rows)-8));
-    return b.map((v,i)=>({x:a.x+8+(i%cols)*(w+8),y:a.y+Math.max(76,a.h-rows*(h+8)-6)+Math.floor(i/cols)*(h+8),w,h,v}));};
-  next();score();
-  return {
-    tick(dt){if(state.wait>0){state.wait-=dt;if(state.wait<=0&&state.wins<target&&state.miss<maxMiss)next();return;}
-      state.clock-=dt;score();if(state.clock<=0||state.miss>=maxMiss)A.lose();},
-    revive(){state.miss=Math.max(0,maxMiss-2);state.clock=Math.max(15,state.clock);state.wait=0;next();score();},
-    down(x,y){if(state.wait>0||state.wins>=target||state.miss>=maxMiss)return;const r=rects().find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h);r?.v[1]();},
-    draw(){const g=A.g,a=A.lay.area;g.save();g.fillStyle='#101d2cdd'; A.rr(a.x,a.y,a.w,a.h,14);g.fill();
-      g.textAlign='center';g.fillStyle='#f3d597';g.font='bold 18px system-ui';g.fillText(labels[mode],a.x+a.w/2,a.y+25,a.w-12);
-      g.font='14px system-ui';g.fillStyle='#e9edf4';state.msg.split('\n').forEach((line,i)=>g.fillText(line,a.x+a.w/2,a.y+49+i*20,a.w-12));
-      for(const r of rects()){g.fillStyle='#334b62';A.rr(r.x,r.y,r.w,r.h,10);g.fill();g.strokeStyle='#91bad5';g.lineWidth=1;g.stroke();g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText(r.v[0],r.x+r.w/2,r.y+r.h/2+5,r.w-6);}g.restore();}
-  };
+function rect(A,x,y,w,h,r,fill,stroke){
+ const g=A.g;A.rr(x,y,w,h,r);g.fillStyle=fill;g.fill();
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=1.2;g.stroke();}
+}
+function text(g,s,x,y,size=16,col=ink,weight=600,width=Infinity){
+ g.font=`${weight} ${size}px "Noto Sans TC", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';
+ if(Number.isFinite(width))g.fillText(String(s),x,y,width);else g.fillText(String(s),x,y);
+}
+function grad(g,x0,y0,x1,y1,c1,c2){const z=g.createLinearGradient(x0,y0,x1,y1);if(!z)return c1;z.addColorStop(0,c1);z.addColorStop(1,c2);return z;}
+function circle(g,x,y,r,fill,stroke){g.beginPath();g.arc(x,y,r,0,Math.PI*2);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.6;g.stroke();}}
+function path(g,coords,col,width=2){g.beginPath();g.moveTo(...coords[0]);coords.slice(1).forEach(v=>g.lineTo(...v));g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke();}
+function hand(A,x,y,s,n,col=gold,mirror=false){
+ const g=A.g;g.save();g.translate(x,y);g.scale((mirror?-1:1)*s/100,s/100);
+ const fill=grad(g,-35,-42,28,38,'#f1d4a6','#9d6c47'),edge=col;
+ // 可伸出的指頭按照拳型排列；沒有使用 emoji 圖示。
+ for(let i=0;i<4;i++){
+   const xx=-25+i*15,extended=i<n,hh=extended?[49,58,52,42][i]:18, yy=extended?9-hh:-5;
+   rect(A,xx,yy,13,hh,6,fill,edge);
+ }
+ rect(A,-29,-4,58,44,14,fill,edge);
+ g.save();g.translate(-25,15);g.rotate(n===5?-.65:.55);rect(A,-9,-26,16,n===5?39:26,7,fill,edge);g.restore();
+ rect(A,-17,31,37,15,5,'#233f56',edge);path(g,[[-13,4],[0,10],[13,5]],'#7d583d',1.2);
+ g.restore();
+}
+function die(A,x,y,s,n,hidden=false,t=0){
+ const g=A.g;g.save();g.translate(x,y);
+ if(hidden)g.rotate(Math.sin(t)*.04);
+ const bg=hidden?grad(g,-s/2,-s/2,s/2,s/2,'#29415b','#111e35'):grad(g,-s/2,-s/2,s/2,s/2,'#fff5db','#b99b70');
+ rect(A,-s/2+2,-s/2+4,s,s,s*.18,'#060b17',null);
+ rect(A,-s/2,-s/2,s,s,s*.17,bg,hidden?'#76a4c7':gold);
+ if(hidden){path(g,[[-s*.23,0],[0,-s*.23],[s*.23,0],[0,s*.23],[-s*.23,0]],ice,Math.max(1,s*.035));}
+ else {const a=s*.23, spots={1:[[0,0]],2:[[-a,-a],[a,a]],3:[[-a,-a],[0,0],[a,a]],4:[[-a,-a],[a,-a],[-a,a],[a,a]],5:[[-a,-a],[a,-a],[0,0],[-a,a],[a,a]],6:[[-a,-a],[a,-a],[-a,0],[a,0],[-a,a],[a,a]]};
+ for(const [px,py] of spots[n]||[])circle(g,px,py,s*.071,n===1||n===4?'#a34036':'#26384a');}
+ g.restore();
+}
+function clap(A,x,y,s,n){const g=A.g;hand(A,x-s*.18,y,s*.76,5,gold,false);hand(A,x+s*.18,y,s*.76,5,ice,true);path(g,[[x-7,y-s*.51],[x,y-s*.64],[x+7,y-s*.51]],gold,2);if(n===2)path(g,[[x-s*.37,y-s*.39],[x-s*.46,y-s*.51]],gold,2);}
+function badge(A,x,y,s,kind,value,col=gold){
+ const g=A.g;
+ if(kind==='hand')hand(A,x,y,s,value,col);
+ else if(kind==='clap')clap(A,x,y,s,value);
+ else if(kind==='die')die(A,x,y,s*.83,value,false,A.time);
+ else if(kind==='open'){circle(g,x,y,s*.31,'#162d44',col);path(g,[[x-s*.18,y],[x+s*.18,y],[x+s*.1,y-s*.08]],col,2);path(g,[[x+s*.18,y],[x+s*.1,y+s*.08]],col,2);text(g,'?',x,y-s*.15,17,col,900);}
+ else {circle(g,x,y,s*.33,'#1a3851',col);text(g,value,x,y,Math.max(18,s*.46),col,850);}
+}
+
+function table(A,{star,ease},mode){
+ const T=(k,v={})=>A.t(k,v), target=Math.max(3,3+star), maxMiss=5+ease;
+ const S={wins:0,miss:0,wait:0,clock:100+ease*20,phase:'',buttons:[],n:1,hand:null,npcHand:null,guess:null,npcGuess:null,playerMove:null,npcMove:null,npcNum:0,reveal:false,roundResult:null,actual:null};
+ let own=[],opp=[],bid=null;
+ const btn=(label,kind,value,fn)=>({label,kind,value,fn});
+ const score=()=>A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:Math.ceil(S.clock)}));
+ function result(r){
+   S.roundResult=r;S.reveal=true;S.phase='tavernResult';S.wait=1.45;S.buttons=[];
+   if(r>0){S.wins++;A.add(100/target,true);A.sfx.hit(S.wins);const l=A.lay;A.shoot(l.gx,l.gy,'#f3cf8b');A.buzz();}
+   else if(r<0)A.hurt(),S.miss++;
+   score();
+ }
+ const guesses=n=>Array.from({length:6},(_,i)=>n+i).filter(n=>n!==5);
+ function next(){
+   Object.assign(S,{hand:null,npcHand:null,guess:null,npcGuess:null,playerMove:null,npcMove:null,reveal:false,roundResult:null,actual:null});
+   if(mode==='fist'){S.phase='tavernPickHand';S.buttons=Array.from({length:6},(_,i)=>btn(T('tavernFingerN',{n:i}),'hand',i,()=>selectHand(i)));}
+   if(mode==='rhythm'){S.npcNum=S.n++;S.phase='tavernRhythmTurn';S.buttons=[btn(T('tavernSay',{n:S.n}),'number',S.n,()=>rhythm(0)),btn(T('tavernClaps',{n:1}),'clap',1,()=>rhythm(1)),btn(T('tavernClaps',{n:2}),'clap',2,()=>rhythm(2))];}
+   if(mode==='rps'){S.phase='tavernPickRPS';S.buttons=moveKeys.map((k,i)=>btn(T(k),'hand',fingers[i],()=>{S.playerMove=i;S.npcMove=rand(3);result(rpsResult(i,S.npcMove));}));}
+   if(mode==='liar'){own=dice();opp=dice();const face=1+rand(6);bid={count:Math.max(1,Math.min(9,opp.filter(x=>x===face).length+rand(3))),face};showBid();}
+ }
+ function selectHand(n){S.hand=n;S.phase='tavernGuessTotal';S.buttons=guesses(n).map(g=>btn(T('tavernGuessN',{n:g}),'number',g,()=>{
+   S.guess=g;S.npcHand=rand(6);const a=guesses(S.npcHand);S.npcGuess=a[rand(a.length)];S.actual=n+S.npcHand;
+   result(fistResult(n,g,S.npcHand,S.npcGuess));
+ }));}
+ function rhythm(n){S.playerMove=n;S.actual=clapCount(S.n);result(n===S.actual?1:-1);S.n++;}
+ function showBid(){S.phase='tavernDiceTurn';S.buttons=[btn(T('tavernOpen'),'open','?',()=>settle(true))];
+   if(bid.face<6)S.buttons.push(btn(T('tavernRaise',{n:bid.count,p:bid.face+1}),'die',bid.face+1,()=>raise(bid.count,bid.face+1)));
+   if(bid.count<10)S.buttons.push(btn(T('tavernRaise',{n:bid.count+1,p:1}),'die',1,()=>raise(bid.count+1,1)));
+ }
+ function settle(challenge){S.actual=diceCount(own,opp,bid.face);const truth=S.actual>=bid.count;result((challenge?!truth:truth)?1:-1);}
+ function raise(count,face){bid={count,face};const seen=opp.filter(x=>x===face).length;if(count>=10||count>seen+2||rand(3)===0)return settle(false);if(face<6)bid.face++;else{bid.count++;bid.face=1;}showBid();}
+ function layout(){
+   const a=A.lay.area,n=S.buttons.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols)||1,p=10,gap=8;
+   const h=limit((a.h-128-rows*gap)/rows,46,86),w=(a.w-p*2-gap*(cols-1))/cols,top=a.y+a.h-p-rows*h-(rows-1)*gap;
+   return {a,top,stage:{x:a.x+p,y:a.y+48,w:a.w-2*p,h:Math.max(48,top-a.y-58)},rects:S.buttons.map((b,i)=>({x:a.x+p+(i%cols)*(w+gap),y:top+Math.floor(i/cols)*(h+gap),w,h,b}))};
+ }
+ function drawStage(L){
+   const g=A.g,{x,y,w,h}=L.stage,C=x+w/2,Y=y+h/2,r=Math.min(w,h),fs=limit(r*.37,37,90);
+   rect(A,x,y,w,h,14,grad(g,x,y,x+w,y+h,'#253c51','#112337'),'#688cad9e');
+   g.save();g.globalAlpha=.15;path(g,[[x+12,y+30],[x+w-12,y+30]],gold,1);path(g,[[x+12,y+h-28],[x+w-12,y+h-28]],gold,1);g.restore();
+   const pulse=.85+.15*Math.sin(A.time*3);
+   const face=(cx,symbol,which)=>{
+     circle(g,cx,Y+2,Math.min(fs*.72,h*.36),'#12243b',which?ice:gold);
+     if(symbol==null){g.save();g.globalAlpha=0.32;hand(A,cx,Y+3,fs,0,which?ice:gold,which);g.restore();circle(g,cx+fs*.44,Y-fs*.39,14,'#102439',which?ice:gold);text(g,'?',cx+fs*.44,Y-fs*.39+1,18,which?ice:gold,900);}
+     else hand(A,cx,Y+3,fs,symbol,which?ice:gold,which);
+   };
+   if(mode==='fist'||mode==='rps'){
+     const left=C-w*.25,right=C+w*.25;
+     text(g,T('tavernYou'),left,y+14,16,gold,700);text(g,T('tavernNPC'),right,y+14,16,ice,700);
+     face(left,mode==='fist'?S.hand:(S.playerMove==null?null:fingers[S.playerMove]),false);
+     face(right,S.reveal?(mode==='fist'?S.npcHand:fingers[S.npcMove]):null,true);
+     text(g,'VS',C,Y,17,muted,800);
+     if(S.reveal&&mode==='fist'){text(g,T('tavernGuessN',{n:S.guess}),left,y+h-16,16,gold,700);text(g,T('tavernGuessN',{n:S.npcGuess}),right,y+h-16,16,ice,700);}
+     else if(S.reveal&&mode==='rps'){text(g,T(moveKeys[S.playerMove]),left,y+h-16,16,gold,700);text(g,T(moveKeys[S.npcMove]),right,y+h-16,16,ice,700);}
+   } else if(mode==='liar'){
+     const ds=Math.min(w/6.5,(h-42)/2.8,42),dx=(w-ds*5-5*3)/2;
+     text(g,T('tavernNPC'),C,y+11,16,ice,700);
+     for(let j=0;j<5;j++)die(A,x+dx+ds/2+j*(ds+4),y+23+ds/2,ds,S.reveal?opp[j]:0,!S.reveal,A.time);
+     const row2=y+h-ds/2-10;
+     text(g,T('tavernYou'),C,row2-ds/2-13,16,gold,700);
+     for(let j=0;j<5;j++)die(A,x+dx+ds/2+j*(ds+4),row2,ds,own[j]);
+     text(g,T('tavernBid',{n:bid.count,p:bid.face}),C,(y+23+ds+row2-ds/2)/2,16,gold,800,w-8);
+   } else {
+     const current=S.reveal?S.n-1:S.n,npc=S.npcNum;
+     text(g,T('tavernNPC'),x+w*.22,y+18,16,ice,700);
+     const nc=clapCount(npc);badge(A,x+w*.22,Y,fs*.9,nc?'clap':'number',nc||npc,ice);
+     const cx=x+w*.68;circle(g,cx,Y,r*.26,'#203b53',gold);
+     circle(g,cx,Y,r*.28,null,'rgba(239,207,139,'+pulse*.58+')');
+     text(g,T('tavernYou'),cx,y+18,16,gold,700);text(g,current,cx,Y,Math.min(46,fs*.65),gold,900);
+     if(S.reveal)text(g,S.actual?T('tavernClaps',{n:S.actual}):T('tavernSay',{n:current}),cx,y+h-14,16,ice,800);
+   }
+ }
+ next();score();
+ return {
+   tick(dt){if(S.wait>0){S.wait-=dt;if(S.wait<=0&&S.wins<target&&S.miss<maxMiss)next();return;}S.clock-=dt;score();if(S.clock<=0||S.miss>=maxMiss)A.lose();},
+   revive(){S.miss=Math.max(0,maxMiss-2);S.clock=Math.max(15,S.clock);S.wait=0;next();score();},
+   down(x,y){if(S.wait>0||S.wins>=target||S.miss>=maxMiss)return;layout().rects.find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h)?.b.fn();},
+   draw(){const g=A.g,L=layout(),a=L.a;g.save();
+     rect(A,a.x,a.y,a.w,a.h,18,grad(g,a.x,a.y,a.x+a.w,a.y+a.h,'rgba(29,51,75,.94)','rgba(10,23,39,.97)'),'#779bb36e');
+     // 一次只顯示當前任務，主控制按鈕集中在下方。
+     text(g,T(modes[mode]),a.x+a.w/2,a.y+17,19,gold,900,a.w-24);
+     text(g,T(S.phase),a.x+a.w/2,a.y+36,16,muted,600,a.w-24);
+     drawStage(L);
+     for(const q of L.rects){const c=q.b,icon=Math.min(q.w*.52,q.h*.58,53);
+       rect(A,q.x,q.y,q.w,q.h,12,grad(g,q.x,q.y,q.x,q.y+q.h,'#304d68','#172e47'),'#83adcd9e');
+       badge(A,q.x+q.w/2,q.y+q.h*.39,icon,c.kind,c.value);
+       text(g,c.label,q.x+q.w/2,q.y+q.h-13,16,ink,800,q.w-6);
+     }
+     if(S.reveal){const c=S.roundResult>0?gold:S.roundResult<0?'#ffb5a8':ice,txt=T(S.roundResult>0?'tavernWin':S.roundResult<0?'tavernLoss':'tavernTie');
+       rect(A,a.x+10,L.top,a.w-20,Math.min(86,a.y+a.h-L.top-10),13,'#142b44',c);
+       text(g,txt,a.x+a.w/2,L.top+23,21,c,900,a.w-24);
+       if(mode==='liar'||mode==='fist')text(g,T('tavernTotal',{n:S.actual}),a.x+a.w/2,L.top+49,16,ink,700);
+     }
+     g.restore();
+   }
+ };
 }
 export const taiwanFist=(A,o)=>table(A,o,'fist');
 export const rhythm369=(A,o)=>table(A,o,'rhythm');

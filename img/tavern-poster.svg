@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#142c46"/><stop offset="1" stop-color="#426d87"/></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#2a4055"/><stop offset="1" stop-color="#101b2b"/></linearGradient><pattern id="windows" width="22" height="28" patternUnits="userSpaceOnUse"><rect x="5" y="6" width="9" height="12" rx="1" fill="#c7bb82" opacity=".32"/></pattern></defs>
+<path fill="url(#sky)" d="M0 0h1200v800H0z"/><circle cx="990" cy="120" r="49" fill="#f3d69a" opacity=".65"/>
+<path fill="#172b40" d="M0 415h1200v385H0z"/>
+<g fill="#2d4f64" stroke="#64899a" stroke-width="2"><path d="M88 330h145v190H88zM251 285h99v242h-99zM370 362h115v165H370zM699 313h103v214H699zM842 353h131v174H842zM1000 285h105v242h-105z"/><path d="M88 330h145v190H88zM251 285h99v242h-99zM370 362h115v165H370zM699 313h103v214H699zM842 353h131v174H842zM1000 285h105v242h-105z" fill="url(#windows)" stroke="none"/></g>
+<!-- Taipei 101: stylized stepped jade tower. -->
+<g fill="#386b72" stroke="#88b8b6" stroke-width="2"><path d="M548 520h104V454H548z"/><path d="M555 454h90l6-58H549zM555 396h90l6-58H549zM555 338h90l6-58H549zM555 280h90l6-58H549zM555 222h90l6-58H549zM567 164h66l5-44h-76zM588 120h24V87h-24z"/><path stroke="#b8cbb6" stroke-width="5" d="M600 87V34"/></g>
+<!-- Rounded arena and Ferris wheel in the stylized city outline. -->
+<ellipse cx="196" cy="535" rx="103" ry="37" fill="#62788c" stroke="#a5bfcc" stroke-width="5"/><ellipse cx="196" cy="525" rx="87" ry="23" fill="#39556e"/>
+<g transform="translate(980 387)" stroke="#deb979" fill="none" stroke-width="5"><circle r="63"/><path d="M-63 0h126M0-63v126M-45-45l90 90m-90 0 90-90"/><circle r="7" fill="#deb979"/><path d="M-30 115L0 0l30 115" stroke="#647f9a"/></g>
+<path d="M0 600L540 495l120 0 540 105v200H0z" fill="url(#road)"/>
+<g stroke="#7394a5" stroke-width="3" fill="none" opacity=".65"><path d="M0 720L565 512M1200 720L635 512M0 646L540 500M1200 646L660 500"/><path d="M100 580h1000M0 653h1200M0 744h1200"/></g>
+<g fill="#e6bf72"><circle cx="145" cy="625" r="7"/><circle cx="1055" cy="625" r="7"/><circle cx="322" cy="568" r="5"/><circle cx="878" cy="568" r="5"/></g>
+<path fill="#101c32" opacity=".2" d="M0 0h1200v800H0z"/></svg>
