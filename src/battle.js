@@ -30,14 +30,47 @@ export const TILE = [['#4aa3d6', 'wave'], ['#45a884', 'tri'], ['#df86a6', 'flowe
 const el = document.createElement('div');
 el.id = 'battle';
 el.innerHTML = `<canvas></canvas>
-  <header><b></b><div class="bar"><i></i></div><span class="hp"></span></header>
+  <div class="game-kind" role="heading" aria-level="2"></div>
+  <header class="venue-tag"><b></b><span class="difficulty"></span><span class="hp sr-hud" aria-live="off"></span><div class="bar sr-hud"><i></i></div></header>
+  <div class="timer-hud" role="timer" aria-label=""><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle class="time-arc" cx="22" cy="22" r="19" pathLength="100"/></svg><span class="time-number">1:40</span></div>
+  <div class="round-hud" aria-label=""><div class="round-wins"><span class="round-caption"></span><div class="round-pips"></div></div><div class="round-losses"><span class="round-caption"></span><div class="round-pips"></div></div></div>
   <div class="msg"><h3></h3><p></p><button></button></div>
   <div class="vic"><div class="vimg"><img class="vb" alt=""></div><h2></h2><p class="vs"></p>
     <div class="vrw"><small></small><ul></ul></div><button></button></div>
   <button class="xbtn quit" aria-label="leave"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 document.body.appendChild(el);
+// 回合結算只覆蓋中央，不把底部輸入區換掉；原本開戰／失敗遮罩仍維持毛玻璃。
+const roundStyle=document.createElement('style');
+roundStyle.textContent=`#battle .game-kind{position:absolute;top:calc(14px + var(--st));left:50%;transform:translateX(-50%);width:calc(100% - 112px);text-align:center;font-size:22px;font-weight:850;line-height:1.25;color:#f2d299;letter-spacing:.06em;pointer-events:none}
+#battle .venue-tag{left:50%;transform:translateX(-50%);width:min(250px,calc(100% - 144px));right:auto;top:calc(48px + var(--st));display:flex;flex-direction:column;gap:3px;text-align:center;font-weight:600;line-height:1.28}
+#battle .venue-tag b{max-width:100%;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;color:#d6dfea;font-weight:650}
+#battle .venue-tag .difficulty{font-size:13px;letter-spacing:.12em;color:#edc985}
+#battle .sr-hud{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+#battle .timer-hud{position:absolute;right:calc(16px + var(--sr, 0px));top:calc(53px + var(--st));width:52px;height:52px;display:grid;place-items:center;pointer-events:none}
+#battle .timer-hud svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:2.4;fill:none}
+#battle .timer-hud .track{stroke:rgba(210,224,236,.12)}
+#battle .timer-hud .time-arc{stroke:#a6c8d3;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dasharray .3s,stroke .3s}
+#battle .timer-hud .time-number{font-size:16px;font-variant-numeric:tabular-nums;color:#f0f3f7;font-weight:700}
+#battle .round-hud{position:absolute;left:var(--hud-left,18px);top:var(--hud-top,366px);width:var(--hud-width,354px);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;pointer-events:none}
+#battle .round-hud>div{display:flex;flex-direction:column;gap:5px}
+#battle .round-hud .round-losses{align-items:flex-end}
+#battle .round-caption{color:#cad7e4;font-size:16px;font-weight:650;white-space:nowrap}
+#battle .round-pips{display:flex;gap:5px;align-items:center}
+#battle .round-pips i{display:block;width:10px;height:10px;border-radius:50%;background:rgba(208,221,235,.15)}
+#battle .round-wins .round-pips i.on{background:#f3cf8a;box-shadow:0 0 8px #f3cf8a66}
+#battle .round-losses .round-pips i.on{background:#ef9789}
+#battle .quit{border:0;background:transparent}
+#battle:has(.vic.show) :is(.game-kind,.timer-hud,.round-hud){display:none}
+#battle:has(.msg.round.show)::before{background:rgba(6,12,22,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
+#battle .msg.round{background:rgba(16,30,45,.97);border-color:rgba(239,207,139,.65);box-shadow:0 18px 70px #02070cbb;top:43%}
+#battle .msg.round h3{color:#efcf8b}
+#battle .msg.round button{border-color:#efcf8b;color:#fff2cf;background:#3b3c38}
+@media (orientation:landscape) and (max-height:600px){#battle .msg.round{top:50%;max-width:340px}}`;
+document.head.appendChild(roundStyle);
 const cv = el.querySelector('canvas'), g = cv.getContext('2d');
 const bar = el.querySelector('.bar i'), hpEl = el.querySelector('.hp');
+const timerHud=el.querySelector('.timer-hud'),timerArc=timerHud.querySelector('.time-arc'),timerNumber=timerHud.querySelector('.time-number'),roundHud=el.querySelector('.round-hud');
+let hudCache='';
 const vic = el.querySelector('.vic');
 const msg = el.querySelector('.msg'), msgH = msg.querySelector('h3'), msgP = msg.querySelector('p'), msgB = msg.querySelector('button');
 
@@ -49,14 +82,11 @@ const BEASTS = { elephant: 'elephant', tiger: 'tiger', leopard: 'leopard', lion:
 const SPR = {};
 for (const [id, k] of Object.entries(BEASTS)) { const im = new Image(); im.src = `img/beasts/${k}.png`; SPR[id] = im; }
 const tint = document.createElement('canvas'), tg = tint.getContext('2d');
-// 下方是玩家自己的頭像
-const me = new Image();
-function loadMe() { let v = 'liu'; try { v = localStorage.getItem('th-avatar') || 'liu'; } catch { } me.src = v.startsWith('data:') ? v : `img/avatars/${v}.jpg`; }
 // 隨時可以離開：門不會開，之後再回來挑戰
 const quitB = el.querySelector('.quit');
 quitB.addEventListener('click', e => {
   e.stopPropagation(); if (!S || S.win) return;
-  const done = S.done; S = null; msg.classList.remove('show'); el.classList.remove('show'); cancelAnimationFrame(raf); sfx.deny(); done && done(false);
+  const done = S.done; S = null; msg.classList.remove('show','round'); el.classList.remove('show'); cancelAnimationFrame(raf); sfx.deny(); done && done(false);
 });
 const tries = {};
 // 物品加成與飽足：由 main 每場開打前設定（perk(id)：有沒有這樣裝備；hungry：肚子餓淨化力變弱）
@@ -70,7 +100,6 @@ export function battle(node, lv = 0, realm = '', reward = []) {
     tries[node.id] = tries[node.id] || 0;
     REWARD = reward; vic.classList.remove('show');
     el.classList.add('show');
-    loadMe();
     start(node, lv, resolve); quitB.setAttribute('aria-label', t('battleQuit'));
     const make = gameOf(node);
     const pure = RAW.has(make.key);   // 做完才算完的玩法不吃境界加成與飢餓
@@ -84,17 +113,21 @@ export function battle(node, lv = 0, realm = '', reward = []) {
 }
 
 function start(node, lv, done, ph = 0) {
-  S = { node, lv, done, ph, run: false, t: 0, pur: 0, fx: [], shots: [], hitT: 0, hurt: 0, rings: [], blink: 2, shake: 0, win: 0, lay: null, game: null };
+  S = { node, lv, done, ph, run: false, t: 0, drink: null, pur: 0, fx: [], shots: [], hitT: 0, hurt: 0, rings: [], blink: 2, shake: 0, win: 0, lay: null, game: null };
   size();
-  el.querySelector('header b').textContent = `${node.name} ${'★'.repeat(node.star || 1)}` + (node.boss ? ` ${ph + 1}/${BOSS_PHASES.length}` : '');
-  // BOSS 不會因為輸過而變簡單
-  S.game = gameOf(node, ph)(api, { star: node.star || 1, ease: node.boss ? 0 : Math.min(2, tries[node.id] || 0) });
+  el.querySelector('header b').textContent=node.name;
+  el.querySelector('.difficulty').textContent='★'.repeat(node.star||1)+(node.boss?` · ${ph+1}/${BOSS_PHASES.length}`:'');
+  hudCache='';
+  const make=gameOf(node,ph);el.querySelector('.game-kind').textContent=t(make.label);
+  S.game = make(api, { star: node.star || 1, ease: node.boss ? 0 : Math.min(2, tries[node.id] || 0) });
   bar.style.width = '0%';
 }
 
 function showMsg(h, p, btn, fn) {
+  msg.classList.remove('round');
   msgH.textContent = h; msgP.textContent = p; msgB.textContent = btn; msg.classList.add('show');
-  msgB.onclick = e => { e.stopPropagation(); msg.classList.remove('show'); fn(); };
+  msg.setAttribute('role','dialog');msg.setAttribute('aria-modal','true');msg.setAttribute('aria-label',h);
+  msgB.onclick = e => { e.stopPropagation(); msg.classList.remove('show','round'); fn(); };
 }
 
 // 給玩法用的工具
@@ -108,7 +141,23 @@ const api = {
   // raw：數獨、畫符這種「做完才算完」的玩法不吃境界加成，不然會還沒解完就結束
   add(n, raw) { S.pur += raw ? n : n * (1 + 0.2 * S.lv) * (MODS.hungry ? 0.8 : 1); },
   perk: id => MODS.perk(id),
-  info(s) { hpEl.textContent = s; },
+  info(s) { if(hpEl.textContent!==s) hpEl.textContent=s; },
+  status({wins,target,miss,maxMiss,seconds,total}) {
+    const key=[wins,target,miss,maxMiss,seconds,total].join('/');
+    if(key===hudCache)return;hudCache=key;
+    const paint=(selector,label,count,max)=>{
+      const block=roundHud.querySelector(selector),pips=block.querySelector('.round-pips');
+      block.querySelector('.round-caption').textContent=t(label)+' '+count+'/'+max;
+      if(pips.children.length!==max)pips.replaceChildren(...Array.from({length:max},()=>document.createElement('i')));
+      Array.from(pips.children).forEach((d,i)=>d.classList.toggle('on',i<count));
+      block.setAttribute('aria-label',t(label)+' '+count+'/'+max);
+    };
+    paint('.round-wins','tavernWins',wins,target);paint('.round-losses','tavernLosses',miss,maxMiss);
+    timerNumber.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    timerHud.setAttribute('aria-label',t('tavernTime')+' '+timerNumber.textContent);
+    timerArc.style.strokeDasharray=Math.min(100,seconds/total*100)+' 100';
+    timerArc.style.stroke=seconds<=15?'#ef9789':'#a6c8d3';
+  },
   shoot(x, y, col) { S.shots.push({ x, y, x0: x, y0: y, t: 0, d: 0.35 + Math.random() * 0.2, col }); },
   burst(x, y, col, n = 14, sp = 160) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); S.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, col }); }
@@ -116,6 +165,17 @@ const api = {
   hurt() { S.shake = 0.3; sfx.hurt(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch { } },
   shake(s = 0.3) { S.shake = s; },
   buzz(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch { } },
+  roundResult(h,p,btn,fn,{won=false}={}) {
+    S.run=false;
+    const present=()=>{
+      if(!S)return;
+      showMsg(h,p,btn,()=>{if(!S)return;S.run=true;fn();});
+      msg.classList.add('round');msgB.focus({preventScroll:true});
+    };
+    // 勝局先看到對手舉杯，結算視窗在動作完成後出現；點擊無法穿透。
+    if(won)S.drink={elapsed:0,present};
+    else present();
+  },
   lose() { lose(); },
   tile, rr,
 };
@@ -133,16 +193,18 @@ function size() {
   const sl = sa('l'), sr = sa('r'), sb = sa('b');
   // 橫向：濁流與守護獸放左邊，玩法區占右邊整個高度
   if (w > h * 1.15) {
-    const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 56;
-    const er = Math.min(lw * 0.3, (h - top) * 0.24);
-    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.36, er, gx: sl + lw / 2, gy: h - 40 - sb,
+    const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 92 + sa('t');
+    const er = Math.min(lw * 0.32, (h - top) * 0.23);
+    S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.37, er, gx: sl + lw / 2, gy: h - 40 - sb,
       area: { x: x0 + (w - x0 - sr - aw) / 2, y: top, w: aw, h: h - top - 12 - sb } };
+    el.style.setProperty('--hud-left',(sl+18)+'px');el.style.setProperty('--hud-width',(lw-36)+'px');el.style.setProperty('--hud-top',(h-64-sb)+'px');
     return S.lay;
   }
-  const top = 56, enemyH = Math.max(120, Math.min(240, h * 0.26)), bottom = 76;
+  const top = 100 + sa('t'), enemyH = Math.max(120, Math.min(305, h * (h<680 ? .25 : .295))), bottom = 12 + sb,hudH=43;
   const aw = Math.min(w, 460) - 32;
-  S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.48, er: enemyH * 0.36, gx: w / 2, gy: h - 44,
-    area: { x: (w - aw) / 2, y: top + enemyH, w: aw, h: h - top - enemyH - bottom } };
+  S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.50, er: enemyH * 0.35, gx: w / 2, gy: h - 44,
+    area: { x: (w - aw) / 2, y: top + enemyH + hudH, w: aw, h: h - top - enemyH - hudH - bottom } };
+  el.style.setProperty('--hud-left',((w-aw)/2+12)+'px');el.style.setProperty('--hud-width',(aw-24)+'px');el.style.setProperty('--hud-top',(top+enemyH+4)+'px');
   return S.lay;
 }
 
@@ -158,6 +220,7 @@ function tick(now) {
   const L = size();
   S.t += dt;
   if (S.run) S.game.tick(dt);
+  if(S.drink){S.drink.elapsed+=dt;if(S.drink.elapsed>=1.25){const present=S.drink.present;S.drink=null;present();}}
   if (S.party != null && (S.party -= dt) < 0) { S.party = 0.7; confetti(L); }
   if (S.run && S.pur >= 99.99 && !S.game.busy?.()) win();   // 留一點誤差：100/格數 加總可能差一點點才滿
   for (const s of S.shots) {
@@ -181,7 +244,7 @@ function tick(now) {
 function win() {
   S.run = false; S.win = 0.001; S.pur = 100;
   const L = S.lay; api.burst(L.ex, L.ey, '#ffcf5a', 60, 320); api.burst(L.ex, L.ey, '#7fe8ff', 40, 240);
-  sfx.purify();
+  sfx.pick();
   const { done, node, lv, ph } = S;
   // BOSS 還有下一關：同一個畫面接著打，濁淵身上的濁色一關一關褪掉
   if (node.boss && ph < BOSS_PHASES.length - 1) {
@@ -244,52 +307,19 @@ function draw(L) {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.save();
   if (S.shake) g.translate((Math.random() - 0.5) * 12 * S.shake, (Math.random() - 0.5) * 12 * S.shake);
-  const spr = SPR[S.node.id];
-  if (spr && spr.complete && spr.naturalWidth) drawBeast(L, spr, p, win, T);
+  const spr = SPR[S.node.id] || (S.node.wild ? SPR[S.node.id.replace(/^wild-?/, '')] : null);
+  if (spr && spr.complete && spr.naturalWidth) drawBeast(L,spr,p,win,T);
   else {
-    // 濁流：一團旋轉的方塊，淨化越多越小、越亮；被打中時抖一下、閃白
-    // 受擊：往後一縮、壓扁再彈回，方塊被震開，核心閃白、眼睛瞇起來
-    const hu = S.hurt, kick = hu * hu, wob = Math.sin((1 - hu) * 14) * hu;
-    const jx = S.hitT ? (Math.random() - 0.5) * 8 : 0, n = 22, rad = L.er * (1 - p * 0.45) * (1 - win), cy = L.ey - kick * 12;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * 6.283 + T * (0.6 + (i % 3) * 0.25), r = (rad * (0.35 + ((i * 37) % 10) / 14) + Math.sin(T * 2 + i) * 4) * (1 + kick * 0.45);
-      const x = L.ex + jx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.7, sz = 8 + (i % 4) * 4 + Math.sin(T * 3 + i) * 2;
-      g.save(); g.translate(x, y); g.rotate(a + T);
-      const m = (i % 5) / 5;
-      g.fillStyle = S.hitT > 0.15 ? '#ffffff' : mix([58 + m * 30, 50 + m * 20, 86 + m * 30], [127, 232, 255], p * 0.8 + win);
-      g.globalAlpha = 0.85 * (1 - win); g.fillRect(-sz / 2, -sz / 2, sz, sz); g.restore();
-    }
-    g.globalAlpha = 1 - win;
-    const cr = rad * 0.32 + 4, cx = L.ex + jx;
-    for (const q of S.rings) { g.globalAlpha = (1 - q.t / 0.5) * 0.7 * (1 - win); g.strokeStyle = '#bff4ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, cr + q.t * 160, (cr + q.t * 160) * 0.75, 0, 0, 6.283); g.stroke(); }
-    g.globalAlpha = 1 - win;
-    g.save(); g.translate(cx, cy); g.scale(1 + wob * 0.22, 1 - wob * 0.22);
-    g.fillStyle = mix([20, 14, 34], [255, 207, 90], p); g.beginPath(); g.arc(0, 0, cr, 0, 6.283); g.fill();
-    if (S.hitT > 0.1) { g.globalAlpha = (1 - win) * S.hitT * 3; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, cr, 0, 6.283); g.fill(); g.globalAlpha = 1 - win; }
-    // 眼睛：平常會眨眼，被打中瞇成 > <，快被淨化時變得溫和
-    const ex = cr * 0.36, ey = -cr * 0.08, es = Math.max(2.5, cr * 0.13);
-    g.strokeStyle = g.fillStyle = mix([255, 120, 160], [255, 255, 255], p);
-    g.lineWidth = Math.max(2, es * 0.55); g.lineCap = 'round';
-    if (hu > 0.25) {
-      for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * ex + es * sd, ey - es); g.lineTo(sd * ex - es * 0.3 * sd, ey); g.lineTo(sd * ex + es * sd, ey + es); g.stroke(); }
-    } else if (S.blink < 0) {
-      for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * ex - es, ey); g.lineTo(sd * ex + es, ey); g.stroke(); }
-    } else {
-      for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * ex, ey, es, es * (1.25 - p * 0.5), 0, 0, 6.283); g.fill(); }
-    }
-    g.restore();
+    // 未載入立繪時也不是黑霧；以暖色酒客剪影暫代。
+    const rad=L.er*.49, cx=L.ex,cy=L.ey;
+    g.fillStyle='#b58252';g.beginPath();g.arc(cx,cy,rad,0,6.283);g.fill();
+    g.fillStyle='#21354b';g.beginPath();g.arc(cx,cy-rad*.48,rad*.89,3.14,6.28);g.fill();
+    g.fillStyle='rgba(232,75,81,'+p*.85+')';for(const dir of [-1,1]){g.beginPath();g.arc(cx+dir*rad*.43,cy+rad*.17,rad*.20,0,6.283);g.fill();}
+    if(S.drink)drinkCup(cx,cy,rad*3,S.drink.elapsed);
   }
   g.globalAlpha = 1;
   g.save(); S.game.draw(); g.restore();
-  // 下方：玩家頭像，光彈從這裡出發
-  const gr = 30 + win * 6;
-  const glow = g.createRadialGradient(L.gx, L.gy, 4, L.gx, L.gy, gr + 16 + win * 70);
-  glow.addColorStop(0, `rgba(255,207,90,${0.5 + win * 0.4})`); glow.addColorStop(1, 'rgba(255,207,90,0)');
-  g.fillStyle = glow; g.beginPath(); g.arc(L.gx, L.gy, gr + 16 + win * 70, 0, 6.283); g.fill();
-  if (me.complete && me.naturalWidth) {
-    g.save(); g.beginPath(); g.arc(L.gx, L.gy, gr, 0, 6.283); g.clip(); g.drawImage(me, L.gx - gr, L.gy - gr, gr * 2, gr * 2); g.restore();
-  }
-  g.strokeStyle = '#ffcf5a'; g.lineWidth = 2.5; g.beginPath(); g.arc(L.gx, L.gy, gr, 0, 6.283); g.stroke();
+  // 酒桌對戰不需要底部玩家頭像：保留整個區域給操作和對手立繪。
   for (const q of S.shots) { g.fillStyle = q.col; g.globalAlpha = 0.9; g.fillRect(q.x - 4, q.y - 4, 8, 8); }
   for (const q of S.fx) { g.globalAlpha = Math.min(1, q.life * 2); g.fillStyle = q.col; g.fillRect(q.x - 3, q.y - 3, 6, 6); }
   g.globalAlpha = 1;
@@ -339,43 +369,43 @@ const mix = (a, b, k) => { k = Math.max(0, Math.min(1, k)); return `rgb(${a.map(
 window.__battle = { get: () => S && S.game, state: () => S };
 
 // 守門獸：濁流的暗紫色罩在身上，淨化越多越淡；被打中往後一縮、壓扁再彈回、閃白；淨化完成後金光一閃、原色現身
-function drawBeast(L, spr, p, win, T) {
-  const hu = S.hurt, kick = hu * hu, wob = Math.sin((1 - hu) * 14) * hu;
-  const sz = Math.min(L.er * 2.9, L.w * 0.62), cx = L.ex + (S.hitT ? (Math.random() - 0.5) * 8 : 0);
-  const cy = L.ey + Math.sin(T * 1.6) * 4 - kick * 12 - win * 10;
-  // 纏在身上的濁塊：淨化越多越少
-  const n = Math.round(18 * (1 - p)) , rad = sz * 0.5;
-  for (let i = 0; i < n; i++) {
-    const a = i / 18 * 6.283 + T * (0.5 + (i % 3) * 0.2), r = rad * (0.75 + ((i * 37) % 10) / 30) + Math.sin(T * 2 + i) * 4;
-    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.55, s = 7 + (i % 4) * 3;
-    g.save(); g.translate(x, y); g.rotate(a + T); g.globalAlpha = 0.75 * (1 - win);
-    g.fillStyle = S.hitT > 0.15 ? '#ffffff' : '#3a2a56'; g.fillRect(-s / 2, -s / 2, s, s); g.restore();
-  }
-  g.globalAlpha = 1;
-  for (const q of S.rings) { g.globalAlpha = (1 - q.t / 0.5) * 0.35; g.strokeStyle = '#bff4ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, sz * 0.3 + q.t * 160, (sz * 0.3 + q.t * 160) * 0.6, 0, 0, 6.283); g.stroke(); }
-  g.globalAlpha = 1;
-  // 淨化完成：背後一圈金光
-  if (win) { const gl = g.createRadialGradient(cx, cy, 10, cx, cy, sz * (0.5 + win * 0.4)); gl.addColorStop(0, `rgba(255,214,120,${0.7 * win})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, sz, 0, 6.283); g.fill(); }
-  // 先在小畫布上把濁色、閃白疊上去，只蓋在身體上
-  const px = Math.round(sz * Math.min(2, devicePixelRatio || 1));
-  if (tint.width !== px) { tint.width = tint.height = px; }
-  tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, px, px); tg.drawImage(spr, 0, 0, px, px);
-  tg.globalCompositeOperation = 'source-atop';
-  // 濁氣只纏在身上：一團團飄動的暗紫煙（只畫在角色的形狀內），淨化越多越少越淡，不再整片罩色
-  const murk = (1 - p) * (1 - win);
-  if (murk > 0.01) {
-    tg.fillStyle = `rgba(34,18,58,${murk * 0.18})`; tg.fillRect(0, 0, px, px);
-    const n = Math.ceil(9 * murk);
-    for (let i = 0; i < n; i++) {
-      const x = px * (0.5 + 0.32 * Math.sin(T * 0.5 + i * 2.1)), y = px * (0.2 + 0.08 * i + 0.05 * Math.sin(T * 0.8 + i)), r = px * (0.13 + 0.04 * Math.sin(T + i * 1.7));
-      const sm = tg.createRadialGradient(x, y, 0, x, y, r);
-      sm.addColorStop(0, `rgba(30,12,52,${0.75 * murk})`); sm.addColorStop(1, 'rgba(30,12,52,0)');
-      tg.fillStyle = sm; tg.fillRect(x - r, y - r, r * 2, r * 2);
+// 各獸靈頭部在原立繪中的構圖位置；保留立繪及透明邊緣，不再疊紫色濁霧。
+const FACE={elephant:[.61,.31],tiger:[.50,.18],leopard:[.72,.31],lion:[.67,.26],dragon:[.25,.24],turtle:[.79,.61],bear:[.54,.22],boss:[.32,.26],wufenpu:[.60,.25],cihcheng:[.57,.31],xinzhuang:[.52,.23],wanhua:[.53,.23],baoan:[.64,.27],zaichun:[.57,.24],shipai:[.35,.28]};
+function drinkCup(x,y,sz,k){
+  const lift=Math.min(1,k/.30,(1.25-k)/.30),e=Math.max(0,lift),s=sz*.19;
+  const cx=x+sz*.31*(1-e)+sz*.04,cy=y+sz*.34*(1-e)+sz*.07;
+  g.save();g.translate(cx,cy);g.rotate(-.07-e*1.04);
+  // 露出的手握杯柄；杯中液面隨舉杯傾斜，陶杯使用暖金色和酒館相同材質。
+  g.fillStyle='#ad754e';g.strokeStyle='#f3c68f';g.lineWidth=Math.max(1,s*.07);
+  g.beginPath();g.ellipse(s*.60,s*.16,s*.27,s*.25,0,0,6.283);g.fill();g.stroke();
+  g.beginPath();g.ellipse(s*.44,0,s*.26,s*.29,0,0,6.283);g.strokeStyle='#b98954';g.lineWidth=s*.13;g.stroke();
+  const body=g.createLinearGradient(-s*.43,0,s*.43,0);body.addColorStop(0,'#95633d');body.addColorStop(.48,'#f0cc91');body.addColorStop(1,'#8e583b');
+  g.beginPath();g.moveTo(-s*.43,-s*.34);g.lineTo(s*.43,-s*.34);g.lineTo(s*.30,s*.39);g.quadraticCurveTo(0,s*.52,-s*.30,s*.39);g.closePath();g.fillStyle=body;g.fill();
+  g.strokeStyle='#e7bc85';g.lineWidth=Math.max(1,s*.055);g.stroke();
+  g.beginPath();g.ellipse(0,-s*.34,s*.43,s*.15,0,0,6.283);g.fillStyle='#5b3025';g.fill();g.stroke();
+  g.beginPath();g.ellipse(0,-s*.31,s*.32,s*.09,0,0,6.283);g.fillStyle='#d89b47';g.fill();
+  g.restore();
+}
+function drawBeast(L,spr,p,win,T){
+  const sz=Math.min(L.er*2.9,L.w>L.h*1.15?L.ex*1.84:L.w*.82),cx=L.ex,cy=L.ey+Math.sin(T*1.6)*3;
+  const [fx,fy]=FACE[S.node.id]||[.53,.28],drink=S.drink,raise=drink?Math.min(1,drink.elapsed/.3,(1.25-drink.elapsed)/.3):0;
+  const px=Math.max(1,Math.round(sz*Math.min(2,devicePixelRatio||1)));
+  if(tint.width!==px){tint.width=tint.height=px;}
+  tg.globalCompositeOperation='source-over';tg.clearRect(0,0,px,px);tg.drawImage(spr,0,0,px,px);
+  tg.globalCompositeOperation='source-atop';
+  // 紅暈只疊在角色臉部，初始全彩、勝局累積越多便越紅。
+  const blush=Math.min(1,p)*.76;
+  if(blush>0){
+    for(const side of [-1,1]){
+      const x=px*(fx+side*.075),y=px*(fy+.025),r=px*.091;
+      const gr=tg.createRadialGradient(x,y,0,x,y,r);
+      gr.addColorStop(0,'rgba(255,72,76,'+blush+')');gr.addColorStop(1,'rgba(255,89,105,0)');
+      tg.fillStyle=gr;tg.fillRect(x-r,y-r,r*2,r*2);
     }
   }
-  if (S.hitT > 0.05) { tg.fillStyle = `rgba(255,255,255,${Math.min(0.5, S.hitT * 2)})`; tg.fillRect(0, 0, px, px); }
-  if (win) { tg.fillStyle = `rgba(255,220,140,${0.35 * Math.sin(win * 3.14)})`; tg.fillRect(0, 0, px, px); }
-  g.save(); g.translate(cx, cy + sz * 0.5); g.scale(1 + wob * 0.12, 1 - wob * 0.12); g.drawImage(tint, -sz / 2, -sz, sz, sz); g.restore();
+  g.save();g.translate(cx,cy);g.rotate(raise*.045);g.drawImage(tint,-sz/2,-sz/2,sz,sz);
+  if(drink)drinkCup((fx-.5)*sz,(fy-.5)*sz,sz,drink.elapsed);
+  g.restore();
 }
 // 測試用：在主控台把這一關直接淨化滿
-window.__battle = { fill() { if (S && S.run) S.pur = 100; }, game: () => S && S.game, pur: () => S && S.pur };
+window.__battle = { fill() { if (S && S.run) S.pur = 100; }, game: () => S && S.game, pur: () => S && S.pur, drinking: () => !!S?.drink, layout: () => S?.lay };

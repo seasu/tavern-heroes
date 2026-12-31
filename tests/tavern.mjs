@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fistResult,clapCount,rpsResult,diceCount,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
+import {fistResult,clapCount,rpsResult,diceCount,opponentHandStyle,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
 import {VENUES, GEO_READY, applyVenue} from '../src/venues.js';
 for(let a=0;a<=5;a++)for(let b=0;b<=5;b++)for(let x=0;x<=10;x++)for(let y=0;y<=10;y++){
  assert.equal(fistResult(a,x,b,y),(x===a+b?1:0)-(y===a+b?1:0));
@@ -15,9 +15,10 @@ for (const v of Object.values(VENUES).slice(0,15)) { assert.ok(v.lat>25 && v.lat
 const no=()=>{},g=new Proxy({}, {get:()=>no,set:()=>true});
 for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
  for(const fn of [taiwanFist,rhythm369,liarDice,rockPaper]){
-  let info='',pur=0, lost=false;
-  const api={g,t:(k,v)=>k==='tavernScore'?('勝 '+v.w):k,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,lose:()=>{lost=true}};
+  let info='',pur=0, lost=false, modal=null;
+  const api={g,t:(k,v)=>k==='tavernScore'?('勝 '+v.w):k,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,roundResult:(title,body,button,done)=>{modal={title,body,button,done}},lose:()=>{lost=true}};
   const game=fn(api,{star:1,ease:0});assert.match(info,/勝 0/);game.draw();game.tick(.1);game.down(area.x+area.w/2,area.y+area.h-20);game.draw(); assert.equal(lost,false);
+  if(modal){game.tick(110);assert.equal(lost,false,'modal pauses clock');modal.done();}
   game.tick(110);game.tick(110);assert.equal(lost,true,fn.key+' timeout');
  }
 }
@@ -33,3 +34,24 @@ console.log('PASS hand-held ceramic jug, player only');
 
 const jugMesh=pickupJugMesh();assert.ok(jugMesh.v.length>0);assert.ok(jugMesh.v.every(Number.isFinite));
 console.log('PASS shared collectible jug mesh');
+
+// Deterministic fist: pick 0 fingers, then guess 0; NPC also chooses 0 and calls 0 => draw.
+const prevRandom=Math.random; Math.random=()=>0;
+try {
+ const area={x:16,y:170,w:328,h:500};let modal=null,miss=0,progress=0;
+ const A={g,t:(k,v)=>k+(v?.n!=null?' '+v.n:''),lay:{area,gx:5,gy:10},info:no,add:n=>{progress+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:()=>miss++,lose:()=>{throw Error('unexpected lose')},roundResult:(title,body,button,done)=>{modal={title,body,button,done}}};
+ const game=taiwanFist(A,{star:1,ease:0});
+ // First control in the first row at both selection steps.
+ const first=()=>{const r=game.controlRects()[0];game.down(r.x+r.w/2,r.y+r.h/2);};first();first();
+ assert.equal(modal?.title,'tavernTie');assert.match(modal.body,/tavernTotal 0/);assert.equal(modal.button,'tavernContinue');
+ const before=modal;game.tick(500);first();assert.equal(modal,before);assert.equal(progress,0);assert.equal(miss,0);
+ modal.done();modal=null;first();first();assert.equal(modal?.title,'tavernTie');
+ console.log('PASS result remains until Continue; controls cannot accept input while result is shown');
+}finally{Math.random=prevRandom;}
+
+const pawnIds=['elephant','tiger','leopard','lion','city','sea','peak','boss','wufenpu','cihcheng','xinzhuang','wanhua','baoan','zaichun','shipai'];
+assert.equal(new Set(pawnIds.map(id=>JSON.stringify(opponentHandStyle(id)))).size,15);
+const angles=[];const gg=new Proxy({}, {get:(_,k)=>k==='rotate'?(a=>angles.push(a)):no,set:()=>true});
+const aa={g:gg,t:k=>k,node:()=>({id:'elephant'}),lay:{area:{x:16,y:350,w:358,h:482}},info:no,rr:no,roundResult:no};
+taiwanFist(aa,{star:1,ease:0}).draw();assert.ok(angles.includes(Math.PI),'opponent palm rotates toward the player');
+console.log('PASS 15 character-specific palms and opponent-facing rotation');

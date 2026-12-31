@@ -41,11 +41,22 @@ const TOP = {
   [T.ROCK]: hex('#9aa2a8'), [T.ROAD]: hex('#5c6470'), [T.STONE]: hex('#c8c3b6'), [T.BUILDING]: hex('#d9dee4'),
   [T.TOWER]: hex('#6fa8a0'), [T.PARK]: hex('#79c95a'), [T.MARBLE]: hex('#e9e6dc'),
 };
+// 風格化台北街景：每個街廓以固定雜湊選建築種別，完全不改地形／碰撞 RNG。
+const ARC = [
+  null,
+  {name:'brick', wall:'#a76f63', roof:'#67453d', trim:'#e5c4a0', glass:'#d4a668', glow:'#ffdc9c', sign:'#ba5743'},
+  {name:'lane', wall:'#cfbba1', roof:'#725951', trim:'#f5dfb7', glass:'#315969', glow:'#eed39a', sign:'#2d7c72'},
+  {name:'apartment', wall:'#a5b1b5', roof:'#687986', trim:'#d6e0de', glass:'#4b6e81', glow:'#e8cba2', sign:'#ab6b55'},
+  {name:'bistro', wall:'#647f8e', roof:'#2b4d5e', trim:'#d2b78d', glass:'#315065', glow:'#eec785', sign:'#b06d38'},
+  {name:'market', wall:'#c8a580', roof:'#69505a', trim:'#eed3af', glass:'#425b69', glow:'#f7c15e', sign:'#ab4e4a'},
+  {name:'glass', wall:'#577f93', roof:'#354e69', trim:'#92b6c6', glass:'#91c6d8', glow:'#f3d49e', sign:'#527e95'},
+].map(o=>o&&Object.fromEntries(Object.entries(o).map(([k,v])=>[k,k==='name'?v:hex(v)])));
+const archHash=(x,z)=>((x*73856093)^(z*19349663))>>>0;
 const DIRT = hex('#8d6a47'), DIRT2 = hex('#7b5b3c');
 
 export function makeWorld(seed=7) {
   const H=new Int16Array(N*N), K=new Uint8Array(N*N), land=new Uint8Array(N*N);
-  const id=(x,z)=>z*N+x, R=rng(seed+11), lots=[], shops=[];
+  const id=(x,z)=>z*N+x, R=rng(seed+11), lots=[], shops=[], buildings=[], arch=new Uint8Array(N*N);
   const base=4, C0=[0,0];
   const spots=Object.keys(VENUES).map(venuePos);
   const plazas=[...spots,PLACES.spawn,PLACES.gate];
@@ -74,8 +85,11 @@ export function makeWorld(seed=7) {
     // 小而密的巷弄店屋，信義區用較窄高樓形成天際線；寬度與高度限制網格開銷。
     const w=old?6:5+Math.floor(R()*3),d=old?4:5+Math.floor(R()*3), bx=lx+2,bz=lz+2;
     const h=base+(downtown?9+Math.floor(R()*10):old?3+Math.floor(R()*3):4+Math.floor(R()*6));
-    for(let zz=bz;zz<bz+d;zz++)for(let xx=bx;xx<bx+w;xx++){H[id(xx,zz)]=h;K[id(xx,zz)]=T.BUILDING;}
-    if(old||R()<.35)shops.push({x:bx,z:bz+d,w,h,hood:old});
+    const hv=archHash(lx,lz), shop=old||R()<.35, tavern=close(x,z,plazas,r+18);
+    const style=old?[1,2,5][hv%3]:downtown?[3,4,6][hv%3]:[1,2,3,4,5][hv%5];
+    for(let zz=bz;zz<bz+d;zz++)for(let xx=bx;xx<bx+w;xx++){const i=id(xx,zz);H[i]=h;K[i]=T.BUILDING;arch[i]=style;}
+    if(shop)shops.push({x:bx,z:bz+d,w,h,hood:old});
+    buildings.push({x:bx,z:bz,w,d,h,style,shop:shop||tavern,tavern,hash:hv});
   }
   const reserve=(pos,kind,w,d,h)=>{
     const [cx,cz]=pos;
@@ -91,7 +105,7 @@ export function makeWorld(seed=7) {
   reserve(PLACES.wheel,T.BUILDING,8,5,base+4);
   const trees=[], TR=rng(seed+5);
   for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++)if(K[id(x,z)]===T.PARK&&TR()<.025/S&&!close(x,z,plazas,r+1))trees.push([x,z,H[id(x,z)],0]);
-  const world={H,K,land,trees,towerTop:base+Math.round(23*HS),tower:[PLACES.tower[0]-2,PLACES.tower[1]-2],lots,tip:venuePos('kenting'),gorge:venuePos('taroko'),road0:C0,shops};
+  const world={H,K,land,arch,buildings,trees,towerTop:base+Math.round(23*HS),tower:[PLACES.tower[0]-2,PLACES.tower[1]-2],lots,tip:venuePos('kenting'),gorge:venuePos('taroko'),road0:C0,shops};
   world.height=(x,z)=>{const a=Math.floor(x),b=Math.floor(z);return a<0||b<0||a>=N||b>=N?0:H[id(a,b)];};
   world.kind=(x,z)=>{const a=Math.floor(x),b=Math.floor(z);return a<0||b<0||a>=N||b>=N?T.SEA:K[id(a,b)];};
   world.current=(x,z)=>{
@@ -103,10 +117,10 @@ export function makeWorld(seed=7) {
 
 // 地形網格：只畫看得到的面
 export function terrainMesh(w) {
-  const b = new Builder(), { H, K } = w, [rx0, rz0] = w.road0;
+  const b = new Builder(), { H, K, arch } = w, [rx0, rz0] = w.road0;
   const win = hex('#9fd3f0'), wall = hex('#e6eaef'), wall2 = hex('#c9d1da'), towerWin = hex('#5d8f8a'), towerWall = hex('#7fb5ad'), rock = hex('#8a9096'), mark = hex('#d8d8c8');
   // 頂面：同一排相同高度、顏色的格子合併成一個長條（棋盤深淺改在 shader 依世界座標畫）
-  const topOf = (x, z) => { const k = K[z * N + x]; return k === T.ROAD && ((x - rx0) % BLOCK === 0) !== ((z - rz0) % BLOCK === 0) && ((x + z) % 3 === 0) ? mark : TOP[k]; };
+  const topOf = (x, z) => { const i=z*N+x,k=K[i]; if(arch[i])return ARC[arch[i]].roof; return k === T.ROAD && ((x - rx0) % BLOCK === 0) !== ((z - rz0) % BLOCK === 0) && ((x + z) % 3 === 0) ? mark : TOP[k]; };
   for (let z = 0; z < N; z++) {
     let x = 0;
     while (x < N) {
@@ -129,7 +143,7 @@ export function terrainMesh(w) {
         // 同一面牆的相鄰格合併成長窗帶；保持原來窗格層次，避免城市放大耗盡手機網格。
         const same=(cx,cz)=>{
           if(cx<0||cz<0||cx>=N||cz>=N)return false;
-          if(H[cz*N+cx]!==h||K[cz*N+cx]!==k)return false;
+          if(H[cz*N+cx]!==h||K[cz*N+cx]!==k||arch[cz*N+cx]!==arch[i])return false;
           const nx=cx+ox,nz=cz+oz;
           const other=nx<0||nz<0||nx>=N||nz>=N?-4:H[nz*N+nx];
           return other===nh;
@@ -137,6 +151,11 @@ export function terrainMesh(w) {
         const sx=oz?1:0,sz=ox?1:0;
         if(same(x-sx,z-sz))continue;
         let span=1;while(same(x+sx*span,z+sz*span))span++;
+        // 個別建築立面的窗／門／屋簷改用外層乾淨細節，基底只畫一面，減少頂點成本。
+        if(arch[i]){
+          b.box(x,nh,z,sx?span:1,h-nh,sz?span:1,ARC[arch[i]].wall,0,f);
+          continue;
+        }
         for (let y = nh; y < h; y++) {
           let c, e = 0;
           if (k === T.MARBLE) c = (y % 3 === 1) ? hex('#b9b6ad') : hex('#ebe8df');
@@ -165,14 +184,71 @@ export function terrainMesh(w) {
     b.box(x - 0.1, h + th, z - 0.1, 1.2, 0.9, 1.2, g1);
     b.box(x + 0.15, h + th + 0.9, z + 0.15, 0.7, 0.6, 0.7, g2);
   }
-  // 中山條通風格：低樓層、暖色店面、細長招牌；不使用真實店家的商標。
-  for(const {x,z,w:ww,hood} of w.shops){
-    const zz=z+.02;
-    b.box(x+.15,4.12,zz,ww-.3,1.7,.05,hex(hood?'#94644b':'#557e93'));
-    b.box(x+.3,4.15,zz+.06,1.35,1.45,.06,hex('#1d3047'));
-    b.box(x+2.1,4.7,zz+.09,Math.max(1,ww-2.5),.8,.06,hex('#e5bc87'),.65);
-    b.box(x-.04,6.1,zz+.12,ww+.1,.19,.42,hex('#b87858'));
-    b.box(x+.12,6.28,zz+.1,1.05,.38,.04,hex('#f0be6f'),.65);
+  // 台北風格化立面：老屋洗石子／紅磚、街屋遮雨棚、玻璃商辦、屋頂水塔、路口酒館暖光。
+  // 只在建築外側畫可見面或小裝飾，建物與街道碰撞完全沿用原 H/K。
+  for(const house of w.buildings){
+    const {x,z,w:ww,d,h,style,shop,tavern,hash}=house, c=ARC[style],front=z+d;
+    const glass=style===6, low=style===1||style===2||style===5, ornate=shop&&tavern;
+    // 立面面板工具：各面可被走動視角看見，薄片不擋路。
+    const face=(side,u,y,width,height,col,e=0,depth=.045)=>{
+      if(side===0)b.box(x+u,y,front+.025,width,height,depth,col,e,16);
+      if(side===1)b.box(x+u,y,z-.025-depth,width,height,depth,col,e,32);
+      if(side===2)b.box(x+ww+.025,y,z+u,depth,height,width,col,e,4);
+      if(side===3)b.box(x-.025-depth,y,z+u,depth,height,width,col,e,8);
+    };
+    for(let side=0;side<4;side++){
+      const span=side<2?ww:d;
+      face(side,.10,4.24,span-.2,.18,c.trim);
+      face(side,.06,h-.30,span-.12,.22,c.trim);
+      // 直向轉角牆框、樓層窗格與間隔：每棟風格維持自身色調，不再四面全是同色窗帶。
+      face(side,.12,4.6,.18,Math.max(.2,h-4.9),c.trim);
+      face(side,span-.30,4.6,.18,Math.max(.2,h-4.9),c.trim);
+      const n=side===0?(glass?3:2):glass?2:1, gap=.30, segment=(span-.9)/n;
+      for(let y=low?5.7:6.0, floor=0;y+.65<h-.38;y+=glass?2.5:2.1,floor++){
+        const by=h-y<1.15?.53:.88, lit=(hash+floor*7+side*3)%5===0;
+        for(let j=0;j<n;j++){
+          const ux=.45+j*segment, wi=segment-gap;
+          if(side===0||glass||side===2&&ornate)face(side,ux-.06,y-.07,wi+.12,by+.14,c.trim);
+          face(side,ux,y,wi,by,lit?c.glow:c.glass,lit?.62:glass?.17:.08);
+          if(side===0&&low)face(side,ux+wi*.46,y,.08,by,c.trim);
+        }
+        if(side===0||glass)face(side,.32,y-.30,span-.64,.12,c.trim);
+      }
+    }
+    if(shop){
+      // 可見的櫃檯、暖黃窗格、細長霓虹招牌與有厚度的騎樓棚。
+      b.box(x+.12,4.12,front+.02,ww-.24,1.64,.065,c.glass,.05,16);
+      b.box(x+.40,4.15,front+.08,1.25,1.48,.07,hex('#263d50'),.05,16);
+      b.box(x+.55,5.19,front+.16,.62,.30,.06,c.glow,.65,16);
+      b.box(x+2.05,4.75,front+.10,Math.max(1,ww-2.40),.79,.075,c.glow,.65,16);
+      b.box(x+2.12,4.75,front+.19,.09,.79,.03,c.roof,0,16);
+      b.box(x,5.82,front-.08,ww,.20,.46,c.sign,.1,1|16|4|8);
+      // 簡化多色垂直霓虹板：圖形標誌而非假裝是真實品牌。
+      b.box(x+.22,6.10,front+.18,Math.min(ww-.45,1.42),.43,.10,c.sign,.20,1|16|4|8);
+      b.box(x+.36,6.23,front+.30,.42,.12,.04,c.glow,.95,16);
+      b.box(x+.86,6.23,front+.30,.42,.12,.04,c.glow,.95,16);
+      if(ornate&&h>7){
+        b.box(x+ww-.78,6.05,front+.20,.48,1.22,.17,c.sign,.10,1|16|4|8);
+        for(let t=0;t<3;t++)b.box(x+ww-.67,6.22+t*.30,front+.39,.25,.11,.045,c.glow,.9,16);
+        b.box(x+.55,5.55,front+.34,.22,.24,.22,c.glow,.9);
+        b.box(x+ww-.72,5.55,front+.34,.22,.24,.22,c.glow,.9);
+      }
+    }
+    // 每種建築有不同輪廓：老街層疊瓦屋、玻璃商辦冠帽、一般公寓女兒牆／水箱。
+    if(low){
+      for(let t=0;t<3;t++)b.box(x+.12+t*.50,h+t*.18,z+.10+t*.42,ww-.24-t, .19,d-.2-t*.84,c.roof,0,1|4|8|16|32);
+      b.box(x+.35,h-.13,z+.3,ww-.7,.12,d-.6,c.trim,0,1|4|8|16|32);
+    }else if(glass){
+      b.box(x+.18,h,z+.18,ww-.36,.36,d-.36,c.trim,0,1|4|8|16|32);
+      b.box(x+ww*.28,h+.36,z+d*.27,ww*.44,.64,d*.46,c.roof,0,1|4|8|16|32);
+      if(hash%3===0)b.box(x+ww*.48,h+1,z+d*.48,.19,.85,.19,c.trim,.1);
+    }else{
+      b.box(x+.08,h,z+.08,ww-.16,.25,.17,c.trim,0,1|4|8|16|32);
+      b.box(x+.08,h,front-.25,ww-.16,.25,.17,c.trim,0,1|4|8|16|32);
+      b.box(x+.08,h,z+.22,.17,.25,d-.44,c.trim,0,1|4|8|16|32);
+      b.box(x+ww-.25,h,z+.22,.17,.25,d-.44,c.trim,0,1|4|8|16|32);
+      if(hash%2===0)b.box(x+ww-.95,h,z+.6,.62,.68,.62,c.roof,0,1|4|8|16|32);
+    }
   }
   // 台北101的八節竹節剪影：青綠玻璃、層疊挑檐、細長尖塔。
   const [tx,tz]=PLACES.tower, y=w.towerTop;
