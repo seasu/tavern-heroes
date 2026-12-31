@@ -8,8 +8,9 @@ assert.deepEqual([1,3,6,9,23,33,69,100].map(clapCount),[0,1,1,1,1,2,2,0]);
 for(let a=0;a<3;a++)for(let b=0;b<3;b++)assert.equal(rpsResult(a,b),a===b?0:(a+2)%3===b?1:-1);
 assert.equal(diceCount([1,2,2,4,2],[2,2,1,3,5],2),5);
 assert.equal(Object.keys(VENUES).length,23); assert.equal(new Set(Object.values(VENUES).map(v=>v.id)).size,23);
-assert.equal(GEO_READY,false);assert.equal(applyVenue({id:'huashan'}).name,'Twilight');
-assert.equal(applyVenue({id:'huashan'}).lat,null);
+assert.equal(GEO_READY,true);assert.equal(applyVenue({id:'huashan'}).name,'Twilight');
+assert.equal(applyVenue({id:'huashan'}).lat,25.03294);
+for (const v of Object.values(VENUES).slice(0,15)) { assert.ok(v.lat>25 && v.lat<25.2 && v.lng>121.45 && v.lng<121.62); assert.ok(v.geoSource); }
 // Canvas contract and opening controls for each 4 variants at portrait and landscape sizes
 const no=()=>{},g=new Proxy({}, {get:()=>no,set:()=>true});
 for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
