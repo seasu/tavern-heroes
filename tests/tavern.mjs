@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {fistResult,clapCount,rpsResult,diceCount,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
+import {VENUES, GEO_READY, applyVenue} from '../src/venues.js';
+for(let a=0;a<=5;a++)for(let b=0;b<=5;b++)for(let x=0;x<=10;x++)for(let y=0;y<=10;y++){
+ assert.equal(fistResult(a,x,b,y),(x===a+b?1:0)-(y===a+b?1:0));
+}
+assert.deepEqual([1,3,6,9,23,33,69,100].map(clapCount),[0,1,1,1,1,2,2,0]);
+for(let a=0;a<3;a++)for(let b=0;b<3;b++)assert.equal(rpsResult(a,b),a===b?0:(a+2)%3===b?1:-1);
+assert.equal(diceCount([1,2,2,4,2],[2,2,1,3,5],2),5);
+assert.equal(Object.keys(VENUES).length,23); assert.equal(new Set(Object.values(VENUES).map(v=>v.id)).size,23);
+assert.equal(GEO_READY,false);assert.equal(applyVenue({id:'huashan'}).name,'Twilight');
+assert.equal(applyVenue({id:'huashan'}).lat,null);
+// Canvas contract and opening controls for each 4 variants at portrait and landscape sizes
+const no=()=>{},g=new Proxy({}, {get:()=>no,set:()=>true});
+for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
+ for(const fn of [taiwanFist,rhythm369,liarDice,rockPaper]){
+  let info='',pur=0, lost=false;
+  const api={g,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,lose:()=>{lost=true}};
+  const game=fn(api,{star:1,ease:0});assert.match(info,/勝 0/);game.draw();game.tick(.1);game.down(area.x+area.w/2,area.y+area.h-20);game.draw(); assert.equal(lost,false);
+  game.tick(110);game.tick(110);assert.equal(lost,true,fn.key+' timeout');
+ }
+}
+console.log('PASS: 4356 fist combinations, rhythm, RPS, dice, 23 venue records, eight canvas module smoke runs');
