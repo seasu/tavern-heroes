@@ -1,0 +1,30 @@
+name: Import Ocean Flow baseline and apply Tavern Heroes changes
+on:
+  push:
+    branches: [main]
+    paths: ['.tavern-import.patch']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import the exact public baseline
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "seasu/tavern-heroes"
+          test -f .tavern-import.patch
+          git clone --depth 1 https://github.com/seasu/ocean-flow.git "$RUNNER_TEMP/ocean-flow"
+          test "$(git -C "$RUNNER_TEMP/ocean-flow" rev-parse HEAD)" = "5c8e40a2e52c2ecd08ea4ed9ef8233d7416255e7"
+          rsync -a --exclude='.git/' --exclude='.github/workflows/' "$RUNNER_TEMP/ocean-flow/" ./
+          git apply --check .tavern-import.patch
+          git apply .tavern-import.patch
+          node tests/tavern.mjs
+          rm .tavern-import.patch
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Copy Ocean Flow 5c8e40a and replace Tavern Heroes content"
+          git push origin HEAD:main
