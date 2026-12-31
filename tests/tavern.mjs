@@ -22,3 +22,11 @@ for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
  }
 }
 console.log('PASS: 4356 fist combinations, rhythm, RPS, dice, 23 venue records, eight canvas module smoke runs');
+
+// Jug follows the existing arm pose; only player and character preview have a realm look.
+import { drawAvatar2, LIU2 } from '../src/avatar2.js';
+let draws=0; const rr={cube:{},draw(){draws++;}};
+const a={phase:0,move:0,air:false,swim:false,t:0};
+drawAvatar2(rr,LIU2,0,0,0,0,a,0,{});const npcDraws=draws;
+draws=0;drawAvatar2(rr,LIU2,0,0,0,0,a,0,{realm:0});assert.equal(draws-npcDraws,16);
+console.log('PASS hand-held ceramic jug, player only');
