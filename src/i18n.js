@@ -477,6 +477,644 @@ const S = {
   geoDenied: ['沒有定位權限；測試可到設定開啟模擬定位', 'No location permission; turn on simulated location in Settings to test', '位置情報の許可がありません。テストは設定でシミュレーションをオンに'],
   geoFail: ['暫時抓不到定位；測試可到設定開啟模擬定位', 'Can\'t get your location right now; turn on simulated location in Settings to test', '位置情報を取得できません。テストは設定でシミュレーションをオンに'],
 };
+// 獨立酒國英豪三語文案；保留原始鍵用在相同流程。
+Object.assign(S, {
+  "tavernFist": [
+    "台灣拳",
+    "Taiwanese finger guessing",
+    "台湾拳"
+  ],
+  "tavern369": [
+    "三六九",
+    "Three-Six-Nine",
+    "3・6・9"
+  ],
+  "tavernDice": [
+    "大話骰",
+    "Liar’s Dice",
+    "ライアーズダイス"
+  ],
+  "tavernRPS": [
+    "石頭剪刀布",
+    "Rock Paper Scissors",
+    "じゃんけん"
+  ],
+  "tavernScore": [
+    "勝{w}/{target} · 失{m}/{max} · {s}s",
+    "W{w}/{target} · M{m}/{max} · {s}s",
+    "勝{w}/{target}・ミス{m}/{max}・{s}s"
+  ],
+  "tavernPickHand": [
+    "選擇出幾根手指",
+    "Choose your fingers",
+    "出す指の数を選ぶ"
+  ],
+  "tavernFingerN": [
+    "{n} 指",
+    "{n} fingers",
+    "{n} 本"
+  ],
+  "tavernGuessTotal": [
+    "猜雙方手指的總和（不喊五）",
+    "Guess both hands' total (not five)",
+    "両手の合計を予想（5は除く）"
+  ],
+  "tavernGuessN": [
+    "猜 {n}",
+    "Guess {n}",
+    "予想 {n}"
+  ],
+  "tavernRhythmTurn": [
+    "接住對手的節奏",
+    "Keep the rhythm",
+    "リズムをつなごう"
+  ],
+  "tavernSay": [
+    "喊 {n}",
+    "Say {n}",
+    "{n} を言う"
+  ],
+  "tavernClaps": [
+    "拍手 {n} 下",
+    "Clap ×{n}",
+    "拍手 ×{n}"
+  ],
+  "tavernPickRPS": [
+    "選擇拳型",
+    "Choose your move",
+    "手を選ぶ"
+  ],
+  "tavernRock": [
+    "石頭",
+    "Rock",
+    "グー"
+  ],
+  "tavernPaper": [
+    "布",
+    "Paper",
+    "パー"
+  ],
+  "tavernScissors": [
+    "剪刀",
+    "Scissors",
+    "チョキ"
+  ],
+  "tavernDiceTurn": [
+    "加碼喊骰或開骰",
+    "Raise or reveal",
+    "上げるか開ける"
+  ],
+  "tavernOpen": [
+    "開骰",
+    "Reveal",
+    "開ける"
+  ],
+  "tavernRaise": [
+    "{n} 顆 {p} 點",
+    "{n} × {p}",
+    "{p}の目 ×{n}"
+  ],
+  "tavernBid": [
+    "對手喊 {n} 顆 {p} 點",
+    "NPC bids {n} × {p}",
+    "相手：{p} ×{n}"
+  ],
+  "tavernResult": [
+    "本輪結果",
+    "Round result",
+    "ラウンド結果"
+  ],
+  "tavernYou": [
+    "你",
+    "You",
+    "あなた"
+  ],
+  "tavernNPC": [
+    "對手",
+    "Opponent",
+    "相手"
+  ],
+  "tavernWin": [
+    "勝！",
+    "Victory!",
+    "勝利！"
+  ],
+  "tavernLoss": [
+    "本輪落敗",
+    "Round lost",
+    "負け"
+  ],
+  "tavernTie": [
+    "平手・再來",
+    "Draw · again",
+    "あいこ"
+  ],
+  "tavernTotal": [
+    "實際合計 {n}",
+    "Actual total {n}",
+    "実際の合計 {n}"
+  ],
+  "tagline": [
+    "走遍台北，切磋酒桌技藝。",
+    "Explore Taipei, master tavern games.",
+    "台北を巡り、酒場ゲームを極めよう。"
+  ],
+  "startGeoSub": [
+    "GPS 探索實地店家・記錄成就",
+    "GPS visits to real venues · save achievements",
+    "GPSで実在店舗を巡り実績を記録"
+  ],
+  "startSpiritSub": [
+    "在家探索虛擬台北・試玩不記實地成就",
+    "Play in virtual Taipei · no real-world achievements",
+    "仮想台北を探索・現地実績なし"
+  ],
+  "stage1Head": [
+    "第一階・四間酒館",
+    "Stage 1 · Four Taverns",
+    "第1段階・四つの酒場"
+  ],
+  "questTitle": [
+    "第一階・初訪酒館（{n}/4）",
+    "Stage 1 · First Taverns ({n}/4)",
+    "第1段階・初めての酒場（{n}/4）"
+  ],
+  "secMountain": [
+    "第一階・初訪酒館",
+    "Stage 1 · First Taverns",
+    "第1段階・初めての酒場"
+  ],
+  "talesHead": [
+    "第二階・七間酒館",
+    "Stage 2 · Seven Taverns",
+    "第2段階・七つの酒場"
+  ],
+  "secTales": [
+    "第二階・七間酒館",
+    "Stage 2 · Seven Taverns",
+    "第2段階・七つの酒場"
+  ],
+  "talesTitle": [
+    "挑戰七間酒館（{n}/{m}）",
+    "Challenge seven taverns ({n}/{m})",
+    "七つの酒場に挑戦（{n}/{m}）"
+  ],
+  "talesNote": [
+    "不分順序，讀完店家介紹再挑戰；集齊七間解鎖第三階。",
+    "Any order. Read the venue guide, then challenge. Complete all seven to unlock stage 3.",
+    "順不同。店舗紹介を読んで挑戦。七店クリアで第3段階へ。"
+  ],
+  "talesOpen": [
+    "第二階開啟：七間台北酒館等你挑戰",
+    "Stage 2 unlocks: seven Taipei taverns await",
+    "第2段階：台北の七つの酒場が待つ"
+  ],
+  "talesOpenIsland": [
+    "第二階開啟：七間酒館的挑戰已出現在地圖上",
+    "Stage 2 unlocks: seven tavern challenges appear on the map",
+    "第2段階：地図に七つの酒場が現れた"
+  ],
+  "taleTag": [
+    "酒館風情",
+    "Tavern story",
+    "酒場の物語"
+  ],
+  "taleEm": [
+    "酒館挑戰 {n}/{m}",
+    "Tavern challenges {n}/{m}",
+    "酒場の挑戦 {n}/{m}"
+  ],
+  "meTales": [
+    "酒館挑戰",
+    "Tavern challenges",
+    "酒場の挑戦"
+  ],
+  "stampTales": [
+    "酒館挑戰",
+    "Tavern challenges",
+    "酒場の挑戦"
+  ],
+  "stage2Head": [
+    "第三階・進階酒館",
+    "Stage 3 · Advanced Taverns",
+    "第3段階・上級酒場"
+  ],
+  "secFlows": [
+    "第三階・進階酒館",
+    "Stage 3 · Advanced Taverns",
+    "第3段階・上級酒場"
+  ],
+  "questNote": [
+    "依序挑戰四間酒館，每關需要 {cost} 個酒壺。全勝解鎖第二階。",
+    "Challenge the four taverns in order; {cost} jugs per stage. Win all to unlock stage 2.",
+    "四つの酒場を順に挑戦。各ステージに酒壺{cost}個。全勝で第2段階。"
+  ],
+  "questNote2": [
+    "不限順序，每關需要 {cost} 個酒壺及{realm}以上。全勝後回起點。",
+    "Any order; {cost} jugs and {realm} or above. Return to the start after all three.",
+    "順不同。酒壺{cost}個と{realm}以上が必要。全勝で出発点へ。"
+  ],
+  "questGeo": [
+    "現世：{place}",
+    "Real world: {place}",
+    "現世：{place}"
+  ],
+  "firstSeal": [
+    "第一關・出發！",
+    "First challenge · let's go!",
+    "第1戦・出発！"
+  ],
+  "trailDone": [
+    "終章・返回起點酒館",
+    "Finale · Return to the starting tavern",
+    "終章・出発の酒場へ"
+  ],
+  "questDone": [
+    "三間進階酒館完成・返回起點",
+    "Advanced taverns complete · return to start",
+    "上級三店クリア・出発点へ"
+  ],
+  "gateName": [
+    "起點酒館",
+    "Starting tavern",
+    "出発の酒場"
+  ],
+  "gateWaits": [
+    "回到起點酒館迎接最終挑戰",
+    "Return to the starting tavern for the final challenge",
+    "出発の酒場へ戻り最終戦へ"
+  ],
+  "gateGo": [
+    "進入最終關卡",
+    "Enter final challenge",
+    "最終戦へ"
+  ],
+  "finalHere": [
+    "最終關卡已開啟",
+    "Final challenge unlocked",
+    "最終戦が解放"
+  ],
+  "finalGo": [
+    "挑戰終局",
+    "Final challenge",
+    "最終戦に挑戦"
+  ],
+  "meBeasts": [
+    "酒館通關",
+    "Taverns cleared",
+    "酒場クリア"
+  ],
+  "meWilds": [
+    "街頭切磋",
+    "Street duels",
+    "街角の対戦"
+  ],
+  "meQi": [
+    "酒壺",
+    "Wine jugs",
+    "酒壺"
+  ],
+  "qi": [
+    "酒壺 {n}",
+    "Jugs {n}",
+    "酒壺 {n}"
+  ],
+  "qiOf": [
+    "酒壺 {n}/{cost}",
+    "Jugs {n}/{cost}",
+    "酒壺 {n}/{cost}"
+  ],
+  "rwLight": [
+    "酒壺 +{n}",
+    "Jugs +{n}",
+    "酒壺 +{n}"
+  ],
+  "readLock": [
+    "讀完獲得酒壺",
+    "Read to earn jugs",
+    "紹介を読んで酒壺を獲得"
+  ],
+  "readLockSub": [
+    "讀完介紹可領 {n} 個酒壺",
+    "Read to earn {n} jugs",
+    "最後まで読むと酒壺{n}個"
+  ],
+  "readTake": [
+    "領取酒壺 +{n}",
+    "Collect jugs +{n}",
+    "酒壺を受け取る +{n}"
+  ],
+  "readGot": [
+    "已領取酒壺",
+    "Jugs collected",
+    "酒壺を受け取りました"
+  ],
+  "readPop": [
+    "讀完了！酒壺 +{n}",
+    "Read complete! Jugs +{n}",
+    "読み終えた！酒壺 +{n}"
+  ],
+  "beauty": [
+    "酒館圖鑑",
+    "Tavern Guide",
+    "酒場図鑑"
+  ],
+  "dexBtn": [
+    "酒館圖鑑 {n}/{m}",
+    "Tavern Guide {n}/{m}",
+    "酒場図鑑 {n}/{m}"
+  ],
+  "dexTitle": [
+    "酒館圖鑑",
+    "Tavern Guide",
+    "酒場図鑑"
+  ],
+  "nearSpot": [
+    "附近有酒館・{n} 步",
+    "Tavern nearby · {n} steps",
+    "近くに酒場・{n} 歩"
+  ],
+  "flowSpots": [
+    "附近酒館：{list}",
+    "Nearby taverns: {list}",
+    "近くの酒場：{list}"
+  ],
+  "secCulture": [
+    "現世・台北酒館",
+    "Real-world Taipei taverns",
+    "現世・台北の酒場"
+  ],
+  "stampCulture": [
+    "台北酒館・探索紀錄",
+    "Taipei tavern visits",
+    "台北酒場・訪問記録"
+  ],
+  "lockedSpot": [
+    "還沒造訪這間酒館。到「{area}」附近探索，就能收錄介紹。",
+    "Not yet visited. Explore {area} to unlock the venue guide.",
+    "まだ未訪問。「{area}」を探索して紹介を解放。"
+  ],
+  "lockedGate": [
+    "這間酒館還沒通關。線索：{hint}。",
+    "Tavern not cleared. Clue: {hint}.",
+    "まだ未クリア。ヒント：{hint}。"
+  ],
+  "readFirst": [
+    "讀完店家介紹才能挑戰",
+    "Read the venue guide to unlock",
+    "店舗紹介を読んで挑戦"
+  ],
+  "readFirstHint": [
+    "滑到店家介紹底部即可挑戰",
+    "Read the whole venue guide to unlock",
+    "店舗紹介の最後まで読むと挑戦できます"
+  ],
+  "challengeEm": [
+    "讀完介紹，挑戰{name}的虛擬對手",
+    "Read the guide, then face the opponent at {name}",
+    "紹介を読んで{name}の相手に挑戦"
+  ],
+  "goTitle": [
+    "酒國英豪怎麼玩",
+    "How to play Tavern Heroes",
+    "酒国英豪の遊び方"
+  ],
+  "goS1": [
+    "<b>走路累積歷練</b>探索城市、提升境界。",
+    "<b>Walk to level up</b>explore the city and build experience.",
+    "<b>歩いて経験を積む</b>街を探索して成長しよう。"
+  ],
+  "goS2": [
+    "<b>收集酒壺</b>用左邊搖桿探索地圖，靠近酒壺就會拾取。",
+    "<b>Collect jugs</b>use the left stick and approach them.",
+    "<b>酒壺を集める</b>左のスティックで近づこう。"
+  ],
+  "goS3": [
+    "<b>挑戰酒館</b>抵達店家，讀完介紹、和虛擬 NPC 切磋。",
+    "<b>Challenge taverns</b>arrive, read the guide and play the fictional NPC.",
+    "<b>酒場へ挑戦</b>到着して紹介を読み、仮想NPCと対戦。"
+  ],
+  "tavernChallenge": [
+    "與虛擬對手切磋酒桌遊戲，不需要實際飲酒。",
+    "Play against a fictional opponent; no actual drinking required.",
+    "仮想の相手と対戦。実際の飲酒は不要。"
+  ],
+  "battleBeast": [
+    "與{beast}切磋",
+    "Challenge {beast}",
+    "{beast}と対戦"
+  ],
+  "battleTitle": [
+    "{name}・酒桌挑戰",
+    "{name} · Tavern challenge",
+    "{name}・酒場チャレンジ"
+  ],
+  "battleGo": [
+    "開始挑戰",
+    "Start challenge",
+    "対戦開始"
+  ],
+  "battleLose": [
+    "挑戰未通過",
+    "Challenge not cleared",
+    "未クリア"
+  ],
+  "vicTitle": [
+    "挑戰成功",
+    "Challenge cleared",
+    "クリア！"
+  ],
+  "vicSub": [
+    "你贏下了{name}的挑戰",
+    "You cleared {name}'s challenge",
+    "{name}の挑戦をクリア"
+  ],
+  "rwGate": [
+    "通過 {seal}・{name}",
+    "Cleared {seal} · {name}",
+    "{seal}・{name}クリア"
+  ],
+  "rwBeast": [
+    "對手「{beast}」收進圖鑑",
+    "{beast} joins your guide",
+    "対戦相手「{beast}」を図鑑に登録"
+  ],
+  "achGate": [
+    "{beast}・挑戰成功",
+    "{beast} · Challenge cleared",
+    "{beast}・クリア"
+  ],
+  "achHintCat": [
+    "在{name}挑戰虛擬對手",
+    "Challenge the fictional opponent at {name}",
+    "{name}で仮想の相手に挑戦"
+  ],
+  "achHintTales": [
+    "通過七間酒館挑戰",
+    "Clear seven tavern challenges",
+    "七つの酒場をクリア"
+  ],
+  "bossTip": [
+    "四關連戰：台灣拳、三六九、大話骰、猜拳。一次通過才能完成；落敗或離開需重新收集酒壺。",
+    "Four trials: finger guessing, 369, liar’s dice, rock-paper-scissors. Clear all in one go; defeat or exit costs jugs.",
+    "四連戦：台湾拳、369、ライアーズダイス、じゃんけん。全クリアが必要。失敗すると酒壺を集め直す。"
+  ],
+  "bossNext": [
+    "第 {n} 關通過！下一輪挑戰",
+    "Round {n} cleared! Next challenge",
+    "第{n}戦クリア！次へ"
+  ],
+  "wildTip": [
+    "虛擬對手邀你切磋。贏得酒壺，失敗則失去部分酒壺。",
+    "A fictional challenger invites a duel. Win jugs; lose some on defeat.",
+    "仮想の相手が勝負を挑む。勝てば酒壺、負けると一部失う。"
+  ],
+  "stage2": [
+    "{name}屬於第三階，先通過前兩階酒館。",
+    "{name} belongs to Stage 3; clear the earlier taverns first.",
+    "{name}は第3段階。先に前の酒場をクリア。"
+  ],
+  "outOfOrder": [
+    "請先挑戰{next}，再回到{name}。",
+    "Challenge {next} before {name}.",
+    "先に{next}、その後{name}へ。"
+  ],
+  "goFirst": [
+    "請先前往{next}。",
+    "Visit {next} first.",
+    "まず{next}へ。"
+  ],
+  "notEnough": [
+    "酒壺不足：這關需要 {cost} 個（目前 {n}）。",
+    "Not enough jugs: need {cost} (have {n}).",
+    "酒壺が不足：必要{cost}、現在{n}。"
+  ],
+  "discovered": [
+    "發現酒館 {n}/{m}・酒壺 +1",
+    "Tavern discovered {n}/{m} · +1 jug",
+    "酒場発見 {n}/{m}・酒壺+1"
+  ],
+  "chance": [
+    "酒館奇遇",
+    "Tavern encounter",
+    "酒場の出会い"
+  ],
+  "chanceSub": [
+    "店家介紹・{sub}",
+    "Venue guide · {sub}",
+    "店舗紹介・{sub}"
+  ],
+  "boundWith": [
+    "已造訪{name}",
+    "Visited {name}",
+    "{name}に訪問済み"
+  ],
+  "sealWait": [
+    "{seal}・先通過前一關",
+    "{seal} · clear previous challenge first",
+    "{seal}・先に前の戦いをクリア"
+  ],
+  "stats": [
+    "台北酒館之旅完成！\n第一階 4/4・用時 {time}\n酒壺 {qi}/{qim}・酒館圖鑑 {b}/{bm}",
+    "Taipei tavern journey complete!\nStage 1 4/4 · Time {time}\nJugs {qi}/{qim} · Guide {b}/{bm}",
+    "台北酒場の旅完了！\n第1段階4/4・時間{time}\n酒壺{qi}/{qim}・図鑑{b}/{bm}"
+  ],
+  "startGeo": [
+    "實地走訪",
+    "Real-world tavern tour",
+    "現地の酒場巡り"
+  ],
+  "startSpirit": [
+    "虛擬酒館之旅",
+    "Virtual tavern tour",
+    "仮想酒場巡り"
+  ],
+  "tavernGateN": [
+    "第 {n} 關",
+    "Challenge {n}",
+    "第 {n} 戦"
+  ],
+  "tavernAdvancedN": [
+    "進階 {n} 關",
+    "Advanced {n}",
+    "上級 {n} 戦"
+  ],
+  "mapTitle": [
+    "台北市・探索地圖",
+    "Taipei exploration map",
+    "台北市・探索地図"
+  ],
+  "trail": [
+    "台北酒館巡遊・探索城市",
+    "Explore Taipei's taverns",
+    "台北の酒場を巡る"
+  ],
+  "backSpirit": [
+    "返回虛擬台北",
+    "Back to virtual Taipei",
+    "仮想台北に戻る"
+  ],
+  "spiritNoRec": [
+    "虛擬之旅只供體驗；實地走訪才記錄成就",
+    "Virtual tour is for practice; real visits record achievements",
+    "仮想体験は練習のみ。現地で実績を記録"
+  ],
+  "itemSpirit": [
+    "虛擬之旅中可使用；不記入實地收藏",
+    "Usable in virtual tour; no real-world record",
+    "仮想ツアー中は使用可・現地記録なし"
+  ],
+  "cardSub": [
+    "酒館挑戰・{seal}・{virtue}",
+    "Tavern challenge · {seal} · {virtue}",
+    "酒場チャレンジ・{seal}・{virtue}"
+  ],
+  "shoushan": [
+    "循著台北街廓，探索不同風格的酒館。遊戲地圖是依店家相對位置配置的方塊風格虛擬城市，不是真實導航地圖。",
+    "Explore Taipei taverns in a stylized city based on relative venue locations, not a real navigation map.",
+    "台北の街並みを探索。店舗位置をもとにした仮想都市で、実際のナビ地図ではありません。"
+  ],
+  "beast_boss": [
+    "酒桌宗師",
+    "Tavern Master",
+    "酒場の達人"
+  ],
+  "bossTitle": [
+    "最終挑戰・{name}",
+    "Final challenge · {name}",
+    "最終戦・{name}"
+  ],
+  "bossHere": [
+    "最終挑戰就在起點酒館",
+    "The final challenge awaits at the starting tavern",
+    "最終戦は出発の酒場で"
+  ],
+  "bossWin": [
+    "恭喜！成為酒國英豪",
+    "Congratulations, Tavern Hero!",
+    "おめでとう、酒国英豪！"
+  ],
+  "bossLose": [
+    "本輪失敗，重新收集酒壺後再挑戰",
+    "Try again after collecting jugs",
+    "酒壺を集め直して再挑戦"
+  ],
+  "rwBoss": [
+    "通過酒桌宗師最終挑戰",
+    "Defeated the Tavern Master",
+    "酒場の達人に勝利"
+  ],
+  "vicBoss": [
+    "四種酒桌遊戲全部通關",
+    "All four tavern games cleared",
+    "全四種の酒場ゲームをクリア"
+  ],
+  "wildName": [
+    "街頭對手・{beast}",
+    "Street challenger · {beast}",
+    "街角の相手・{beast}"
+  ]
+});
 const IDX = { zh: 0, en: 1, ja: 2 }[lang];
 export function t(key, vars) {
   const e = S[key]; if (!e) return key;

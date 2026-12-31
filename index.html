@@ -26,7 +26,7 @@
   })();
 </script>
 <!-- 首頁背景先用一張台灣截圖墊著，程式和 3D 台灣載好前不會只有字 -->
-<link rel="preload" as="image" href="img/poster.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="img/tavern-poster.svg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&family=Noto+Sans+JP:wght@500;900&display=swap">
 <style>
@@ -35,7 +35,7 @@
   --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#3f86b8 url(img/poster.jpg) center/cover no-repeat;color:var(--ink);font-family:var(--sans);
+html,body{margin:0;height:100%;overflow:hidden;background:#3f86b8 url(img/tavern-poster.svg) center/cover no-repeat;color:var(--ink);font-family:var(--sans);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
 /* 加到主畫面的全螢幕模式：iOS 回報的視窗高度比螢幕短，下方會空一塊；改用螢幕高度填滿 */
@@ -677,11 +677,11 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
 #battle.show{display:block}
 #battle .quit{position:absolute;right:calc(16px + var(--sr, 0px));top:calc(8px + var(--st));z-index:3}
 #battle canvas{position:absolute;inset:0;width:100%;height:100%}
-#battle header{position:absolute;left:16px;right:72px;top:calc(12px + var(--st));display:flex;align-items:center;gap:10px;font-weight:900;pointer-events:none}
-#battle header b{font-size:14px;white-space:nowrap}
-#battle .bar{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+#battle header{position:absolute;left:16px;right:72px;top:calc(12px + var(--st));display:flex;align-items:center;gap:6px;font-weight:900;pointer-events:none}
+#battle header b{font-size:16px;white-space:nowrap;min-width:0;max-width:33%;overflow:hidden;text-overflow:ellipsis}
+#battle .bar{flex:1;min-width:22px;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
 #battle .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .15s}
-#battle .hp{color:var(--gold);font-size:13px;white-space:nowrap}
+#battle .hp{color:var(--gold);font-size:16px;white-space:nowrap;flex-shrink:0}
 #battle .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 32px));background:rgba(14,24,40,.8);border:1px solid rgba(255,255,255,.16);border-radius:22px;
   padding:24px 20px;text-align:center;display:none;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #battle .msg.show{display:block}
@@ -918,8 +918,8 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
   <button class="more ico" aria-label="settings" data-i18n-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <h1>酒國英豪</h1>
   <div class="tag fold" data-i18n="tagline">走出去，遇見你的機緣。</div>
-  <div class="modes"><button class="start" type="button"><b data-i18n="startGeo">現世修行</b><small data-i18n="startGeoSub">開啟定位，走到真實景點附近就收集・記成就</small></button>
-  <button class="spirit" type="button"><b data-i18n="startSpirit">靈界走走</b><small data-i18n="startSpiritSub">在家也能玩，靈界裡走到就觸發・只能體驗</small></button></div>
+  <div class="modes"><button class="start" type="button"><b data-i18n="startGeo">實地走訪</b><small data-i18n="startGeoSub">GPS 探索實地店家・記錄成就</small></button>
+  <button class="spirit" type="button"><b data-i18n="startSpirit">虛擬酒館之旅</b><small data-i18n="startSpiritSub">在家探索虛擬台北・試玩不記實地成就</small></button></div>
   <small class="ver" data-v="__VERSION__"></small>
 </div>
 </div>

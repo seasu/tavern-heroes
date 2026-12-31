@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify Tavern Heroes rules and venue data
-        run: node tests/tavern.mjs
+        run: node tests/tavern.mjs && node tests/map.mjs
       - name: Verify desktop and mobile game entry in Chrome
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/tavern-browser" playwright

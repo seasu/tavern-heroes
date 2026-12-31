@@ -1,7 +1,7 @@
 // 《洋流：起源》mobile web prototype：主迴圈、操作、任務流程
 import { M, clamp, lerp, rng, hex, mixColor, smooth } from './math.js';
 import { Renderer, Builder } from './gl.js';
-import { makeWorld, terrainMesh, waterData, floatMesh, gateMesh, nodeMesh, portalMesh, bellMesh, beastMesh, bossMesh, N, S, WATER, T, PLACES, CURRENT, curX } from './world.js';
+import { makeWorld, terrainMesh, waterData, floatMesh, gateMesh, nodeMesh, portalMesh, bellMesh, beastMesh, bossMesh, N, S, WATER, T, PLACES, CURRENT, curX, venuePos } from './world.js';
 import { drawAvatar2, liuPal, XI2, pickupJugMesh } from './avatar2.js';
 import { initAudio, unlockAudio, sfx, setMuted, muted, setSpirit } from './audio.js';
 import { REAL, geo, meters, offset, dirName, saveSpot } from './geo.js';
@@ -86,7 +86,10 @@ const NODES = [
 for (const n of NODES) {
   const venue=REAL.find(v=>v.node===n.id); if(!venue) continue;
   n.name=venue.name; n.hill=venue.name; n.hint=venue.address||venue.sub; n.info=venue.text;
-  n.en={...n.en,name:n.name,hill:n.hill,hint:n.hint,info:n.info};n.ja={...n.ja,name:n.name,hill:n.hill,hint:n.hint,info:n.info};
+  const idx=NODES.filter(x=>x.stage===n.stage).indexOf(n)+1;
+  n.seal=t(n.stage===1?'tavernGateN':'tavernAdvancedN',{n:idx});
+  n.virtue=t(({elephant:'tavernFist',tiger:'tavern369',leopard:'tavernDice',lion:'tavernRPS',city:'tavern369',sea:'tavernDice',peak:'tavernFist'})[n.id]);
+  n.en={...n.en,name:n.name,hill:n.hill,hint:n.hint,info:n.info,seal:n.seal,virtue:n.virtue};n.ja={...n.ja,name:n.name,hill:n.hill,hint:n.hint,info:n.info,seal:n.seal,virtue:n.virtue};
 }
 localize(NODES);
 const S1 = NODES.filter(n => n.stage === 1), S2 = NODES.filter(n => n.stage === 2);
@@ -100,14 +103,10 @@ for (const s of TALES) REAL.push(s);
 const talesDone = () => TALES.every(s => visited.has(s.id));
 // 靈界走走：七個城市故事也放進靈界的台北一帶（位置依真實方位簡化），走過去就能讀故事
 {
-  const WANT = { shipai: [58, 22], cihcheng: [62, 24], baoan: [58, 28], zaichun: [60, 32], wanhua: [55, 35], xinzhuang: [50, 33], wufenpu: [71, 33] };
+  // 酒館依已核對的 GPS 相對方位放置；廣場確保玩家可抵達。
   for (const s of TALES) {
-    const [wx, wz] = (WANT[s.id] || [60, 30]).map(v => Math.round(v * S)); let best = null, bd = 1e9;
-    for (let z = wz - 12; z <= wz + 12; z++) for (let x = wx - 12; x <= wx + 12; x++) {
-      const k = world.K[z * N + x]; if (k == null || k === T.SEA || k === T.BUILDING || k === T.TOWER) continue;
-      const d = Math.hypot(x - wx, z - wz); if (d < bd) { bd = d; best = [x, z]; }
-    }
-    s.ipos = [best[0] + 0.5, 0, best[1] + 0.5];
+    const [x,z]=venuePos(s.id);
+    s.ipos=[x+0.5,ground(x+0.5,z+0.5),z+0.5];
   }
 }
 const talesStage = () => stage1Done() && !talesDone();
@@ -133,7 +132,7 @@ const CHAPS = [
   { i: 5, x: Math.round(curX(84 * S)), z: 84 * S, y: WATER - 5, col: '#5fd3e6' },
   { i: 6, x: 118 * S, z: 104 * S, col: '#ffb3c7' },
   { i: 7, x: 124 * S, z: 124 * S, col: '#ffffff' },
-].map(c => ({ ...c, y: c.y ?? WATER - 0.2, mesh: r.mesh(portalMesh(hex(c.col))), no: CH[c.i].no[lang === 'en' ? 1 : lang === 'ja' ? 2 : 0], name: CH[c.i].name[lang === 'en' ? 1 : lang === 'ja' ? 2 : 0] }));
+].map(c => ({ ...c, y: c.y ?? ground(c.x,c.z)+0.2, mesh: r.mesh(portalMesh(hex(c.col))), no: CH[c.i].no[lang === 'en' ? 1 : lang === 'ja' ? 2 : 0], name: CH[c.i].name[lang === 'en' ? 1 : lang === 'ja' ? 2 : 0] }));
 const chapEl = document.createElement('div'); chapEl.id = 'chaps';
 chapEl.innerHTML = CHAPS.map(c => `<button data-i="${c.i}" style="--c:${c.col}"><img src="img/lore/ch${c.i}.jpg" alt=""><span><small>${c.no}</small><b>${c.name}</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>`).join('');
 $('#tag').before(chapEl);
@@ -157,8 +156,8 @@ const motes = [];
   // 島變大，靈光也跟著多一些（約 S 的一半倍數），走起來不會空
   const more = n => Math.round(n * (1 + S) / 2);
   pick((x, z, k) => k === T.ROAD, more(6));
-  for (let z = 30 * S; z <= 100 * S; z += 24 * S / (1 + S)) motes.push({ x: curX(z), z, y: WATER + 0.8, ph: R() * 6, taken: false });
-  pick((x, z, k, h) => h >= 8 && k !== T.BUILDING && k !== T.TOWER, more(8));
+  for (let z = 30 * S; z <= 100 * S; z += 24 * S / (1 + S)) if(world.kind(curX(z),z)===T.SEA) motes.push({ x: curX(z), z, y: WATER + 0.8, ph: R() * 6, taken: false });
+  pick((x,z,k) => k === T.PARK, more(8));
   pick((x, z, k, h) => world.land[z * N + x] && k !== T.BUILDING && k !== T.TOWER && h >= 3, more(10));
 }
 // 濁影：被濁流附身的守門獸影子，在靈界地圖上遊蕩；靠近會追上來，碰到就開戰（贏 +靈光、輸 −靈光）
@@ -210,7 +209,11 @@ const SPOTS = [
 ];
 // 島放大後，走近的判定範圍跟著放大一些
 for (const sp of SPOTS) sp.r = Math.round(sp.r * (1 + (S - 1) * 0.5));
-SPOTS.forEach(s=>applyVenue(s));
+SPOTS.forEach(s=>{
+  applyVenue(s);
+  // 黑潮舊 ID 仍為河道乘流的特殊收集；無 GPS 的其餘點僅為虛擬遊戲位置。
+  if(s.id!=='kuroshio')s.pos=venuePos(s.id);
+});
 localize(SPOTS);
 for (const sp of SPOTS) sp.found = false;
 
@@ -827,7 +830,7 @@ const LAND = { x0: N, z0: N, x1: 0, z1: 0 };   // 陸地範圍，滿版地圖用
   const g = base.getContext('2d'), img = g.createImageData(N, N);
   for (let i = 0; i < N * N; i++) {
     const k = world.K[i], h = world.H[i];
-    let c = k === T.SEA ? [28, 70, 120] : k === T.SAND ? [220, 205, 160] : k === T.ROCK ? [150, 155, 160] : (k === T.ROAD || k === T.BUILDING || k === T.TOWER || k === T.STONE) ? [170, 176, 186] : [90 - h * 2, 170 - h * 4, 80];
+    let c = k === T.SEA ? [28, 70, 120] : k === T.SAND ? [220, 205, 160] : k === T.ROCK ? [150, 155, 160] : k === T.ROAD ? [94,105,121] : (k === T.BUILDING || k === T.TOWER) ? [163,173,188] : k === T.STONE ? [195,198,202] : [90 - h * 2, 170 - h * 4, 80];
     if (k === T.SEA && Math.abs((i % N) - curX(i / N | 0)) < CURRENT.half) c = [60, 130, 190];
     img.data.set([...c, 255], i * 4);
   }
@@ -907,63 +910,42 @@ function drawMap(cv, mg, big) {
 }
 
 // ---------- 劇情對話 ----------
+const names = S1.map(v=>v.name).join(t('list'));
+const finaleNames = S2.map(v=>v.name).join(t('list'));
 const LINES = {
-  zh: [
-    '你也聽見了嗎？山裡，有一陣不存在的鐘聲。',
-    '山有脈，海有流，人亦有自己的道。城市邊上，有四座守門的山還在沉睡。',
-    '收集發光的「靈光」，按「感知」就能看見平常看不見的東西。',
-    '台北 101 東邊的四獸山，是城市之流和山之流交會的四道靈門。',
-    '依序開啟：象門、虎門、豹門、獅門。四印齊了，四獸共鳴，城海山三流就會甦醒；邊走邊修行，三流歸一，台北靈門就會打開。',
-    '路上也去看看這座島：日月潭、阿里山、太魯閣、墾丁……每一處都會收進你的圖鑑。',
-    '我在西邊的台北靈門等你。走出去，遇見你的機緣。',
-  ],
-  en: [
-    'Did you hear it too? A bell that doesn\'t exist, ringing in the mountains.',
-    'Mountains have veins, the sea has currents, and people have their own way. At the edge of the city, four guardian mountains are still asleep.',
-    'Collect the glowing Spirit Light. Press "Sense" to see what is usually hidden.',
-    'East of Taipei 101, the Four Beasts Mountains are four spirit gates where the flow of the city meets the flow of the mountains.',
-    'Open them in order: Elephant, Tiger, Leopard, Lion. With all four seals the beasts resonate and the three flows of city, sea and mountain awaken. Keep walking to cultivate; when the three flows unite, the Taipei Spirit Gate opens.',
-    'Along the way, see the island too: Sun Moon Lake, Alishan, Taroko, Kenting… each goes into your field guide.',
-    'I\'ll wait for you at the Taipei Spirit Gate in the west. Go out and meet your encounters.',
-  ],
-  ja: [
-    'あなたにも聞こえた？山の奥で、存在しないはずの鐘が鳴っている。',
-    '山に脈あり、海に流れあり、人にもまた道あり。街のはずれで、四つの守りの山がまだ眠っている。',
-    '光る「霊光」を集めて。「感知」を押すと、ふだん見えないものが見えてくる。',
-    '台北101の東にある四獣山は、街の流れと山の流れが交わる四つの霊門。',
-    '順番に開こう：象門、虎門、豹門、獅門。四つの印がそろえば四獣が共鳴し、街・海・山の三流が目覚める。歩いて修行し、三流が一つになれば台北霊門が開く。',
-    '途中で島もめぐってみて：日月潭、阿里山、太魯閣、墾丁……どこも図鑑に載っていくよ。',
-    '西の台北霊門で待ってる。外へ出て、あなたの縁に出会おう。',
-  ],
+ zh: ['歡迎來到酒國英豪。我是阿汐，今天一起探索台北的虛擬酒館。',
+ '沿著街道移動，尋找發光的酒壺。使用感知可以找出附近的收集物。',
+ '第一階請依序挑戰：'+names+'。',
+ '完成四間後再解鎖七間酒館。第三階會出現三間進階酒館：'+finaleNames+'。',
+ '沿途讀店家介紹、收集圖鑑，挑戰虛擬 NPC。這些遊戲不需要實際飲酒。',
+ '完成挑戰後回起點酒館。出發吧！'],
+ en: ['Welcome to Tavern Heroes. I’m A-Xi, your guide to virtual Taipei.',
+ 'Explore the streets, collect glowing jugs and use Sense to locate nearby pickups.',
+ 'Challenge the first four in order: '+names+'.','Clear them to unlock seven taverns, then three advanced taverns: '+finaleNames+'.',
+ 'Read venue guides, collect entries and play fictional opponents. No actual drinking needed.',
+ 'Return to the starting tavern after the trials. Let’s go!'],
+ ja: ['酒国英豪へようこそ。案内役のアシーと仮想台北の酒場を旅しよう。',
+ '街を歩き、酒壺を拾おう。感知で近くの収集物がわかる。','まず順に挑戦：'+names+'。',
+ '四店クリアで七店、次は上級三店：'+finaleNames+'。','店舗紹介を読んで図鑑を集め、仮想NPCと対戦。実際の飲酒は不要。',
+ '全てクリアしたら出発の酒場へ。出発！']
 }[lang];
 const GEO_LINES = {
-  zh: [
-    '你也聽見了嗎？這座城市底下，有一陣不存在的鐘聲。',
-    '山有脈，海有流，人亦有自己的道。靈脈就藏在我們身邊的街道裡。',
-    '打開「現世」雷達，走到附近的地點。靠近時，手機會感應到機緣。',
-    '四獸山是城市之流和山之流交會的四道靈門。走一段文化徑，就能開啟山林徑上的靈門。',
-    '依序走：象門在華山1914，虎門在台灣文學基地，豹門在濟南教會，獅門在善導寺。',
-    '走人行道、注意來車喔。到了地點，牠們就會現身。',
-    '四印齊了，台北各處會浮現七個城市故事。找齊之後，城海山三流會在台北車站、光華、監察院甦醒，要走到化流境才淨化得了。三流歸一，就回到這裡打開台北靈門。',
-  ],
-  en: [
-    'Did you hear it too? A bell that doesn\'t exist, ringing beneath this city.',
-    'Mountains have veins, the sea has currents, and people have their own way. Spirit veins hide in the streets around us.',
-    'Open the "Real World" radar and walk to nearby places. When you get close, your phone senses an encounter.',
-    'The Four Beasts Mountains are four spirit gates where the city\'s flow meets the mountains\'. Walk a Culture Trail to open the gates on the Mountain Trail.',
-    'In order: the Elephant Gate is at Huashan 1914, the Tiger Gate at the Taiwan Literature Base, the Leopard Gate at Jinan Church, and the Lion Gate at Shandao Temple.',
-    'Stay on the sidewalk and watch for cars. When you arrive, the beasts will appear.',
-    'With all four seals, seven city stories surface across Taipei. Find them all and the three flows awaken at Taipei Main Station, Guanghua and the Control Yuan; you will need Flow-Shaping to purify them. When the three flows unite, come back here to open the Taipei Spirit Gate.',
-  ],
-  ja: [
-    'あなたにも聞こえた？この街の下で、存在しないはずの鐘が鳴っている。',
-    '山に脈あり、海に流れあり、人にもまた道あり。霊脈はわたしたちのすぐそばの街に隠れている。',
-    '「現世」レーダーを開いて、近くの場所へ歩いてみて。近づくと、スマホが縁を感じ取る。',
-    '四獣山は、街の流れと山の流れが交わる四つの霊門。文化の道を歩けば、山林の道の霊門が開く。',
-    '順番に：象門は華山1914、虎門は台湾文学基地、豹門は済南教会、獅門は善導寺。',
-    '歩道を歩いて、車に気をつけてね。着いたら、獣たちが姿を現すよ。',
-    '四つの印がそろうと、台北のあちこちに七つの街の物語が浮かび上がる。全部見つけたら、台北駅・光華・監察院で三流が目覚める。浄化するには化流境が必要。三流が一つになったら、ここに戻って台北霊門を開こう。',
-  ],
+ zh: ['歡迎來到酒國英豪，我是阿汐。用 GPS 探索台北的真實店家。',
+ '打開雷達，抵達店家附近後可以讀介紹、挑戰虛擬對手及收集紀錄。',
+ '第一階依序挑戰：'+names+'。',
+ '完成四間後再探訪七間酒館，最後挑戰三間進階酒館：'+finaleNames+'。',
+ '請保持清醒、走人行道，過馬路時不要看手機。無需飲酒或消費，也不必進店。',
+ '完成所有關卡後返回起點酒館，贏得英豪成就。'],
+ en: ['Welcome! I’m A-Xi. Explore real Taipei venues with GPS.',
+ 'Open the radar and approach a venue to read its guide, challenge a fictional opponent and collect a record.',
+ 'Challenge these in order: '+names+'.','Then explore seven venues and the three advanced taverns: '+finaleNames+'.',
+ 'Stay sober, use sidewalks, and keep your eyes on the road. No drinking, purchase or entry is required.',
+ 'Complete all the challenges and return to the starting tavern.'],
+ ja: ['ようこそ。アシーとGPSで台北の実在店舗を探索しよう。',
+ 'レーダーを開いて店の近くへ。紹介を読み、仮想NPCと対戦して記録を集める。',
+ '最初の四店：'+names+'。','次は七店、最後に上級三店：'+finaleNames+'。',
+ '飲酒せず歩道を歩き、横断中は画面を見ないで。入店・購入は不要。',
+ '全てクリアして出発の酒場に戻ろう。']
 }[lang];
 let talk = null;
 function say(lines, done, who = t('xi')) {

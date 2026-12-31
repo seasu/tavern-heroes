@@ -1,34 +1,39 @@
-// 世界生成：一座方塊台灣島（北邊城市、中央山脈、東岸黑潮）
+// 台北街區遊戲地圖：真實酒館相對方位＋風格化街廓，非實地道路導航。
 import { Builder } from './gl.js';
 import { rng, hex, smooth, clamp } from './math.js';
+import { VENUES } from './venues.js';
 
 // 島的尺寸倍率：邏輯座標（原本 128 格的島）乘上 S；?scale=1~4 可調，預設 3 倍
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 export const S = Math.max(1, Math.min(4, +(Q && Q.get('scale')) || 3));
-const HS = 1 + (S - 1) * 0.5;                 // 高度倍率：山跟著變高，但不會像平面那麼誇張
+const HS = 1 + (S - 1) * 0.5;
 const sc = v => Math.round(v * S);
 export const N = sc(128), WATER = 2.5;
-const CX = 64 * S, CZ = 64 * S, SHORE = 6.6 * S;   // SHORE：黑潮兩側留給海的寬度
-
-// 黑潮中心線（往北流，-z 為北）
-export const CURRENT = { x: CX + 30 * S, half: 3.6 * S * 0.7, speed: 7 * Math.sqrt(S) };
-export const curX = z => CURRENT.x + 3 * S * Math.sin(z / S * 0.05);
-
-// 地點（x, z）
+const BLOCK = 14;
+// 北上東右，實際酒館相對位置投影到可步行的遊戲座標；街道與建物是風格化重現，不是導航。
+const project = (lat,lng) => [sc(10 + (lng-121.518)/.048*97), sc(10 + (25.086-lat)/.069*106)];
+const shift = { huashan:[-3,-1], shandao:[4,-4], guanghua:[5,4], baoan:[4,2], shipai:[-4,-3], wufenpu:[-2,0], sunmoon:[2,0], taroko:[-3,4] };
+const backup = { turtle:[81,45], kuroshio:[79,101], yushan:[46,66], alishan:[29,55] };
+export function venuePos(id) {
+  const v=VENUES[id], o=shift[id]||[0,0];
+  if (Number.isFinite(v?.lat)&&Number.isFinite(v?.lng)){
+    const [x,z]=project(v.lat,v.lng); return [clamp(x+sc(o[0]),sc(6),sc(108)),clamp(z+sc(o[1]),sc(6),sc(122))];
+  }
+  return (backup[id]||[60,64]).map(sc);
+}
+const V = venuePos;
+// 保留水流／游泳與船槳機制：東側狹長河道與三座平坦車行橋。
+export const CURRENT={x:sc(116),half:sc(3.1),speed:7*Math.sqrt(S)};
+export const curX = z => CURRENT.x + 3*Math.sin(z*0.05);
+const bridges=[24,60,95].map(sc);
 export const PLACES = {
-  spawn: [sc(56), sc(56)],
-  gate: [sc(55), sc(78)],
-  city: [sc(61), sc(38)],
-  sea: [Math.round(curX(36 * S)) - sc(2), sc(36)],     // 龜山島
-  lake: [sc(62), sc(65)],                          // 日月潭
-  shenmu: [sc(62), sc(86)],                        // 阿里山神木
-  gorge: sc(60),                                   // 太魯閣峽谷所在的 z
-  // 四獸山：在台北 101 東南側（位置關係依真實地形簡化）
-  tiger: [sc(84), sc(31)], leopard: [sc(86), sc(38)], lion: [sc(83), sc(44)], elephant: [sc(77), sc(49)],
-  peak: [sc(68), sc(72)],
-  tower: [sc(66.5), sc(29.5)],                     // 台北 101
+  spawn:[V('venue')[0]+sc(3),V('venue')[1]+sc(5)], gate:V('venue'),
+  city:V('station'), sea:V('guanghua'), peak:V('controlyuan'),
+  tiger:V('qidong'), leopard:V('jinan'), lion:V('shandao'), elephant:V('huashan'),
+  lake:V('sunmoon'), shenmu:V('alishan'), gorge:V('taroko')[1],
+  tower:project(25.03396,121.56447), arena:project(25.05118,121.54925),
+  wheel:project(25.08318,121.55731),
 };
-
 // 地塊種類
 export const T = { SEA: 0, SAND: 1, GRASS: 2, FOREST: 3, ROCK: 4, ROAD: 5, STONE: 6, BUILDING: 7, TOWER: 8, PARK: 9, MARBLE: 10 };
 const TOP = {
@@ -38,184 +43,60 @@ const TOP = {
 };
 const DIRT = hex('#8d6a47'), DIRT2 = hex('#7b5b3c');
 
-function noise2(seed) {
-  const r = rng(seed), P = new Float32Array(256 * 256);
-  for (let i = 0; i < P.length; i++) P[i] = r();
-  const at = (x, z) => P[((z & 255) << 8) | (x & 255)];
-  const n = (x, z) => {
-    const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi;
-    const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-    const a = at(xi, zi), b = at(xi + 1, zi), c = at(xi, zi + 1), d = at(xi + 1, zi + 1);
-    return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v;
-  };
-  return (x, z) => (n(x, z) * 0.6 + n(x * 2.1, z * 2.1) * 0.3 + n(x * 4.3, z * 4.3) * 0.1) * 2 - 1;
-}
-
-export function makeWorld(seed = 7) {
-  const H = new Int16Array(N * N), K = new Uint8Array(N * N), lock = new Uint8Array(N * N);
-  const fbm = noise2(seed), id = (x, z) => z * N + x;
-  const land = new Uint8Array(N * N);
-
-  // 1. 島形與高度（u, v 是邏輯座標，地形形狀跟原本一樣，只是放大）
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const u = x / S, v = z / S, dx = u - 64, dz = v - 64, vz = dz / 44;
-    const wid = 21 * (1 - 0.5 * Math.max(vz, 0)) * (vz < -0.6 ? 1 - (-vz - 0.6) * 0.5 : 1);
-    const e = Math.hypot(dx / wid, vz) + fbm(u * 0.08, v * 0.08) * 0.12 + fbm(x * 0.09 + 40, z * 0.09) * 0.02;
-    const i = id(x, z);
-    if (e < 1 && Math.abs(x - curX(z)) > SHORE) {
-      land[i] = 1;
-      const plain = 1 + 2 * smooth(0.95, 0.55, e);
-      const ridge = 15 * HS * Math.exp(-(((dx - 4) / 9) ** 2)) * Math.exp(-(((dz - 8) / 22) ** 2));
-      H[i] = Math.floor(3 + plain + ridge + fbm(u * 0.15 + 9, v * 0.15) * (1 + ridge * 0.15) + fbm(x * 0.2, z * 0.2 + 7) * 0.5);
-    } else {
-      H[i] = clamp(Math.floor(2 - (e - 1) * 9), 0, 2);
-    }
+export function makeWorld(seed=7) {
+  const H=new Int16Array(N*N), K=new Uint8Array(N*N), land=new Uint8Array(N*N);
+  const id=(x,z)=>z*N+x, R=rng(seed+11), lots=[], shops=[];
+  const base=4, C0=[0,0];
+  const spots=Object.keys(VENUES).map(venuePos);
+  const plazas=[...spots,PLACES.spawn,PLACES.gate];
+  const landmarks=[PLACES.tower,PLACES.arena,PLACES.wheel];
+  const close=(x,z,points,r)=>points.some(([px,pz])=>Math.hypot(x-px,z-pz)<r);
+  const road=(x,z)=> x%BLOCK<2||z%BLOCK<2;
+  // 全部可走的都市地塊，只有東側水路低於地面。橋面與街道同高。
+  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+    const i=id(x,z), river=Math.abs(x-curX(z))<CURRENT.half, bridge=bridges.some(b=>Math.abs(z-b)<=Math.max(2,sc(.8)));
+    if(river&&!bridge){H[i]=0;K[i]=T.SEA;continue;}
+    H[i]=base;land[i]=1;K[i]=road(x,z)||bridge&&river?T.ROAD:T.STONE;
+    if(Math.abs(x-curX(z))<CURRENT.half+sc(3)&&!bridge&&!river&&!road(x,z))K[i]=T.PARK;
   }
-  // 2. 龜山島（海之流痕）：龜背＋往北伸出的龜頭
-  {
-    const [sx, sz] = PLACES.sea;
-    for (let z = sz - sc(5); z <= sz + sc(4); z++) for (let x = sx - sc(4); x <= sx + sc(4); x++) {
-      const d = Math.hypot((x - sx) / 1.15, z - sz) / S, i = id(x, z);
-      const head = Math.abs(x - sx) <= S * 0.5 && z >= sz - sc(4) && z < sz - sc(2);
-      if (d < 3 || head) {
-        land[i] = 1; lock[i] = 1;
-        H[i] = head ? (z < sz - sc(3) ? 3 : 4) : Math.round(3 + (d < 1.2 ? 2 : d < 2.2 ? 1 : 0) * HS);
-        K[i] = d < 2.2 && !head ? T.FOREST : T.ROCK;
-      }
-    }
+  // 公園與廣場保留所有關卡入口、收集點和路線的開放空間。
+  const r=Math.max(4,sc(1.5));
+  for(const [px,pz] of plazas)for(let z=Math.max(2,pz-r);z<=Math.min(N-3,pz+r);z++)for(let x=Math.max(2,px-r);x<=Math.min(N-3,px+r);x++){
+    if(Math.hypot(x-px,z-pz)>r)continue;const i=id(x,z);H[i]=base;land[i]=1;K[i]=T.STONE;
   }
-  // 2b. 四獸山：101 東側的四座小山
-  const BEASTS = ['tiger', 'leopard', 'lion', 'elephant'];
-  for (const k of BEASTS) {
-    const [bx, bz] = PLACES[k];
-    for (let z = bz - sc(6); z <= bz + sc(6); z++) for (let x = bx - sc(6); x <= bx + sc(6); x++) {
-      const d = Math.hypot(x - bx, z - bz) / S, i = id(x, z);
-      if (d > 6 || Math.abs(x - curX(z)) < SHORE) continue;
-      if (!land[i]) { land[i] = 1; H[i] = 3; }
-      H[i] = Math.max(H[i], Math.floor(4 + 7 * HS * Math.exp(-((d / 3.2) ** 2))));
-    }
+  // 大街與小巷；中山區店屋較低、信義商圈高樓較密，空間與街道全為風格化。
+  for(let lz=2;lz+BLOCK-2<N;lz+=BLOCK)for(let lx=2;lx+BLOCK-2<N;lx+=BLOCK){
+    const x=lx+6,z=lz+6;
+    if(close(x,z,plazas,r+7)||close(x,z,landmarks,sc(4)+7)||Math.abs(x-curX(z))<CURRENT.half+9)continue;
+    lots.push([lx,lz]);
+    const park=R()<.18, downtown=x>sc(72)&&z>sc(65), old=x<sc(55);
+    if(park){for(let zz=lz;zz<lz+BLOCK-2;zz++)for(let xx=lx;xx<lx+BLOCK-2;xx++)if(K[id(xx,zz)]===T.STONE)K[id(xx,zz)]=T.PARK;continue;}
+    // 小而密的巷弄店屋，信義區用較窄高樓形成天際線；寬度與高度限制網格開銷。
+    const w=old?6:5+Math.floor(R()*3),d=old?4:5+Math.floor(R()*3), bx=lx+2,bz=lz+2;
+    const h=base+(downtown?9+Math.floor(R()*10):old?3+Math.floor(R()*3):4+Math.floor(R()*6));
+    for(let zz=bz;zz<bz+d;zz++)for(let xx=bx;xx<bx+w;xx++){H[id(xx,zz)]=h;K[id(xx,zz)]=T.BUILDING;}
+    if(old||R()<.35)shops.push({x:bx,z:bz+d,w,h,hood:old});
   }
-  // 3. 城市區先整平
-  const C0 = [sc(49), sc(26)], C1 = [sc(75), sc(47)];
-  const inCity = (x, z) => x >= C0[0] && x <= C1[0] && z >= C0[1] && z <= C1[1];
-  for (let z = C0[1]; z <= C1[1]; z++) for (let x = C0[0]; x <= C1[0]; x++) { const i = id(x, z); land[i] = 1; H[i] = 4; }
-
-  const relax = () => {
-    for (let it = 0; it < 4; it++) {
-      for (let pass = 0; pass < 2; pass++) {
-        const z0 = pass ? N - 2 : 1, z1 = pass ? 0 : N - 1, st = pass ? -1 : 1;
-        for (let z = z0; z !== z1; z += st) for (let x = pass ? N - 2 : 1; pass ? x > 0 : x < N - 1; x += st) {
-          const i = id(x, z); if (!land[i] || lock[i]) continue;
-          let m = 99;
-          for (const j of [i - 1, i + 1, i - N, i + N]) m = Math.min(m, land[j] ? H[j] : 2);
-          H[i] = Math.max(3, Math.min(H[i], m + 1));
-        }
-      }
+  const reserve=(pos,kind,w,d,h)=>{
+    const [cx,cz]=pos;
+    for(let z=cz-Math.floor(d/2);z<cz-Math.floor(d/2)+d;z++)for(let x=cx-Math.floor(w/2);x<cx-Math.floor(w/2)+w;x++){
+      const i=id(x,z); if(x<1||z<1||x>=N-1||z>=N-1||close(x,z,plazas,r+1))continue;
+      land[i]=1;H[i]=h;K[i]=kind;
     }
   };
-  relax();
-  // 4. 平台：出生公園、山門廣場、山頂
-  const flatten = (cx, cz, r, kind) => {
-    let m = 99;
-    for (let z = cz - r; z <= cz + r; z++) for (let x = cx - r; x <= cx + r; x++) if (Math.hypot(x - cx, z - cz) <= r + 0.3 && land[id(x, z)]) m = Math.min(m, H[id(x, z)]);
-    for (let z = cz - r; z <= cz + r; z++) for (let x = cx - r; x <= cx + r; x++) if (Math.hypot(x - cx, z - cz) <= r + 0.3) { const i = id(x, z); H[i] = Math.max(3, m); K[i] = kind; lock[i] = 2; land[i] = 1; }
-    return m;
-  };
-  flatten(...PLACES.spawn, sc(4), T.PARK);
-  flatten(...PLACES.gate, Math.round(5 * HS), T.STONE);
-  flatten(...PLACES.peak, sc(2), T.STONE);
-  for (const k of BEASTS) flatten(...PLACES[k], Math.max(1, sc(1)), T.STONE);
-  relax();
-
-  // 5. 地表種類
-  const sr = sc(2);
-  const nearSea = (x, z) => { for (let a = -sr; a <= sr; a++) for (let b = -sr; b <= sr; b++) { const xx = clamp(x + a, 0, N - 1), zz = clamp(z + b, 0, N - 1); if (!land[id(xx, zz)]) return true; } return false; };
-  const ROCKH = 3 + 10 * HS, FORESTH = 3 + 3 * HS;
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const i = id(x, z); if (lock[i]) continue;
-    if (!land[i]) { K[i] = T.SEA; continue; }
-    const h = H[i];
-    K[i] = h >= ROCKH ? T.ROCK : h <= 3 && nearSea(x, z) ? T.SAND : h >= FORESTH ? T.FOREST : T.GRASS;
-  }
-
-  // 5b. 日月潭：挖到海平面以下（用同一片水面），周圍做成緩坡，中央是拉魯島
-  {
-    const [lx, lz] = PLACES.lake;
-    for (let z = lz - sc(9); z <= lz + sc(9); z++) for (let x = lx - sc(9); x <= lx + sc(9); x++) {
-      const i = id(x, z), d = Math.hypot((x - lx) / 1.3, z - lz) / S;
-      if (d < 3.6) {
-        if (Math.hypot(x - lx, z - lz) / S < 0.8) { H[i] = 3; K[i] = T.PARK; land[i] = 1; }
-        else { H[i] = d < 2.4 ? 0 : 1; K[i] = T.SEA; land[i] = 0; }
-        lock[i] = 4;
-      } else if (d < 8 && land[i] && !lock[i]) {
-        H[i] = Math.min(H[i], 3 + Math.floor((d - 3.6) * S));
-        if (d < 4.6) K[i] = T.SAND;
-      }
-    }
-  }
-  // 5c. 太魯閣：從東岸切進山裡的大理石峽谷
-  const gz = PLACES.gorge, gw = sc(2), wall = Math.max(1, Math.round(S / 2));
-  let gx1 = CX; while (land[id(gx1 + 1, gz)]) gx1++;
-  const gx0 = gx1 - sc(10);
-  for (let x = gx0; x <= gx1; x++) {
-    const floor = 3 + Math.max(0, Math.floor((gx1 - sc(2) - x) / 2));
-    for (let z = gz; z < gz + gw; z++) { const i = id(x, z); H[i] = floor; K[i] = T.SAND; lock[i] = 5; }
-    for (let k = 1; k <= wall; k++) for (const z of [gz - k, gz + gw - 1 + k]) { const i = id(x, z); H[i] = Math.max(H[i], floor + 4 + ((x * 7) % 3)); K[i] = T.MARBLE; lock[i] = 5; }
-  }
-  const gorge = [gx1 - sc(4), gz + Math.floor(gw / 2)];
-  relax();
-  // 5d. 墾丁：最南端的海岬
-  let tip = [CX, CZ];
-  for (let z = 0; z < N; z++) for (let x = sc(40); x < sc(90); x++) if (land[id(x, z)] && z > tip[1]) tip = [x, z];
-
-  // 6. 城市：道路格線、大樓、廣場、地標高塔（街廓維持原本大小，城市變大就多出更多街廓）
-  const R = rng(seed + 11), lots = [];
-  for (let z = C0[1]; z <= C1[1]; z++) for (let x = C0[0]; x <= C1[0]; x++) {
-    const i = id(x, z), road = (x - C0[0]) % 7 === 0 || (z - C0[1]) % 7 === 0;
-    K[i] = road ? T.ROAD : T.STONE;
-    if (!road && (x - C0[0]) % 7 === 1 && (z - C0[1]) % 7 === 1 && x + 5 <= C1[0] && z + 5 <= C1[1]) lots.push([x, z]);
-  }
-  const [ncx, ncz] = PLACES.city;
-  let tw = lots[0], twD = 1e9;
-  for (const l of lots) { const d = Math.hypot(l[0] + 2.5 - PLACES.tower[0], l[1] + 2.5 - PLACES.tower[1]); if (d < twD) { twD = d; tw = l; } }
-  const TOWERH = Math.round(24 * HS);
-  for (const [lx, lz] of lots) {
-    const center = [lx + 2.5, lz + 2.5];
-    if (Math.hypot(center[0] - ncx, center[1] - ncz) < 3 + S) continue;      // 節點廣場
-    const tower = lx === tw[0] && lz === tw[1];
-    const park = !tower && R() < 0.18;
-    const bh = tower ? TOWERH : 3 + Math.floor(R() * R() * 10);
-    for (let z = lz; z < lz + 6; z++) for (let x = lx; x < lx + 6; x++) {
-      const i = id(x, z);
-      if (park) { K[i] = T.PARK; continue; }
-      if (x >= lx + 1 && x <= lx + 4 && z >= lz + 1 && z <= lz + 4) { H[i] = 4 + bh; K[i] = tower ? T.TOWER : T.BUILDING; lock[i] = 3; }
-    }
-  }
-  const towerTop = 4 + TOWERH;
-
-  // 7. 樹（密度除以 S，島變大樹不會多到跑不動）
-  const trees = [];
-  const TR = rng(seed + 5), keep = (x, z, px, pz, r) => Math.hypot(x - px, z - pz) < r * S;
-  for (let z = 2; z < N - 2; z++) for (let x = 2; x < N - 2; x++) {
-    const k = K[id(x, z)];
-    if ((k === T.FOREST && TR() < 0.07 / S) || (k === T.GRASS && TR() < 0.015 / S) || (k === T.PARK && TR() < 0.05 / S)) {
-      if (keep(x, z, ...PLACES.gate, 7) || keep(x, z, ...PLACES.shenmu, 4) || keep(x, z, ...tip, 4) || BEASTS.some(b => keep(x, z, ...PLACES[b], 6)) || keep(x, z, ...PLACES.spawn, 9)) continue;
-      trees.push([x, z, H[id(x, z)], k === T.FOREST ? 1 : 0]);
-    }
-  }
-
-  const world = { H, K, land, trees, towerTop, tower: tw, lots, tip, gorge, road0: C0 };
-  world.height = (x, z) => {
-    const xi = Math.floor(x), zi = Math.floor(z);
-    if (xi < 0 || zi < 0 || xi >= N || zi >= N) return 0;
-    return H[zi * N + xi];
-  };
-  world.kind = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z); if (xi < 0 || zi < 0 || xi >= N || zi >= N) return T.SEA; return K[zi * N + xi]; };
-  world.current = (x, z) => {
-    const d = Math.abs(x - curX(z));
-    const s = 1 - smooth(CURRENT.half - 1.2, CURRENT.half + 0.6, d);
-    // 往北流，並微微把人拉向中心線
-    return [(curX(z) - x) * 0.25 * s, -CURRENT.speed * s, s];
+  // 已知代表地標：台北101、台北小巨蛋、美麗華百樂園（造型與尺寸為遊戲化）。
+  reserve(PLACES.tower,T.TOWER,5,5,base+5);
+  reserve(PLACES.tower,T.TOWER,3,3,base+Math.round(23*HS));
+  reserve(PLACES.arena,T.BUILDING,9,7,base+5);
+  reserve(PLACES.wheel,T.BUILDING,8,5,base+4);
+  const trees=[], TR=rng(seed+5);
+  for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++)if(K[id(x,z)]===T.PARK&&TR()<.025/S&&!close(x,z,plazas,r+1))trees.push([x,z,H[id(x,z)],0]);
+  const world={H,K,land,trees,towerTop:base+Math.round(23*HS),tower:[PLACES.tower[0]-2,PLACES.tower[1]-2],lots,tip:venuePos('kenting'),gorge:venuePos('taroko'),road0:C0,shops};
+  world.height=(x,z)=>{const a=Math.floor(x),b=Math.floor(z);return a<0||b<0||a>=N||b>=N?0:H[id(a,b)];};
+  world.kind=(x,z)=>{const a=Math.floor(x),b=Math.floor(z);return a<0||b<0||a>=N||b>=N?T.SEA:K[id(a,b)];};
+  world.current=(x,z)=>{
+    const d=Math.abs(x-curX(z)),s=world.kind(x,z)===T.SEA?1-smooth(CURRENT.half-1.2,CURRENT.half+.6,d):0;
+    return[(curX(z)-x)*.25*s,-CURRENT.speed*s,s];
   };
   return world;
 }
@@ -225,7 +106,7 @@ export function terrainMesh(w) {
   const b = new Builder(), { H, K } = w, [rx0, rz0] = w.road0;
   const win = hex('#9fd3f0'), wall = hex('#e6eaef'), wall2 = hex('#c9d1da'), towerWin = hex('#5d8f8a'), towerWall = hex('#7fb5ad'), rock = hex('#8a9096'), mark = hex('#d8d8c8');
   // 頂面：同一排相同高度、顏色的格子合併成一個長條（棋盤深淺改在 shader 依世界座標畫）
-  const topOf = (x, z) => { const k = K[z * N + x]; return k === T.ROAD && ((x - rx0) % 7 === 0) !== ((z - rz0) % 7 === 0) && ((x + z) % 3 === 0) ? mark : TOP[k]; };
+  const topOf = (x, z) => { const k = K[z * N + x]; return k === T.ROAD && ((x - rx0) % BLOCK === 0) !== ((z - rz0) % BLOCK === 0) && ((x + z) % 3 === 0) ? mark : TOP[k]; };
   for (let z = 0; z < N; z++) {
     let x = 0;
     while (x < N) {
@@ -245,6 +126,17 @@ export function terrainMesh(w) {
       const nh = xx < 0 || zz < 0 || xx >= N || zz >= N ? -4 : H[zz * N + xx];
       if (nh >= h) continue;
       if (k === T.BUILDING || k === T.TOWER || k === T.MARBLE) {
+        // 同一面牆的相鄰格合併成長窗帶；保持原來窗格層次，避免城市放大耗盡手機網格。
+        const same=(cx,cz)=>{
+          if(cx<0||cz<0||cx>=N||cz>=N)return false;
+          if(H[cz*N+cx]!==h||K[cz*N+cx]!==k)return false;
+          const nx=cx+ox,nz=cz+oz;
+          const other=nx<0||nz<0||nx>=N||nz>=N?-4:H[nz*N+nx];
+          return other===nh;
+        };
+        const sx=oz?1:0,sz=ox?1:0;
+        if(same(x-sx,z-sz))continue;
+        let span=1;while(same(x+sx*span,z+sz*span))span++;
         for (let y = nh; y < h; y++) {
           let c, e = 0;
           if (k === T.MARBLE) c = (y % 3 === 1) ? hex('#b9b6ad') : hex('#ebe8df');
@@ -253,7 +145,7 @@ export function terrainMesh(w) {
             c = winRow ? (tw ? towerWin : win) : (tw ? towerWall : (((x * 7 + z * 3) & 1) ? wall : wall2));
             e = winRow ? 0.25 : 0;
           }
-          b.box(x, y, z, 1, 1, 1, c, e, f);
+          b.box(x,y,z,sx?span:1,1,sz?span:1,c,e,f);
         }
         continue;
       }
@@ -273,55 +165,51 @@ export function terrainMesh(w) {
     b.box(x - 0.1, h + th, z - 0.1, 1.2, 0.9, 1.2, g1);
     b.box(x + 0.15, h + th + 0.9, z + 0.15, 0.7, 0.6, 0.7, g2);
   }
-  // 阿里山神木：巨大的紅檜
-  {
-    const [sx, sz] = PLACES.shenmu, h = w.height(sx + 0.5, sz + 0.5), bark = hex('#6b4129');
-    b.box(sx - 0.4, h, sz - 0.4, 1.8, 9, 1.8, bark);
-    b.box(sx - 0.9, h, sz - 0.9, 2.8, 1.2, 2.8, hex('#5a3620'));
-    const g = [hex('#2c7a3f'), hex('#368a48'), hex('#43995a')];
-    b.box(sx - 3, h + 7, sz - 3, 6.6, 2.2, 6.6, g[0]); b.box(sx - 2.2, h + 9.2, sz - 2.2, 5, 1.8, 5, g[1]); b.box(sx - 1.2, h + 11, sz - 1.2, 3, 1.4, 3, g[2]);
-    b.box(sx - 4, h + 6, sz + 0.2, 2, 1.2, 2, g[1]); b.box(sx + 2.6, h + 7.6, sz - 1.4, 2, 1.2, 2, g[1]);
+  // 中山條通風格：低樓層、暖色店面、細長招牌；不使用真實店家的商標。
+  for(const {x,z,w:ww,hood} of w.shops){
+    const zz=z+.02;
+    b.box(x+.15,4.12,zz,ww-.3,1.7,.05,hex(hood?'#94644b':'#557e93'));
+    b.box(x+.3,4.15,zz+.06,1.35,1.45,.06,hex('#1d3047'));
+    b.box(x+2.1,4.7,zz+.09,Math.max(1,ww-2.5),.8,.06,hex('#e5bc87'),.65);
+    b.box(x-.04,6.1,zz+.12,ww+.1,.19,.42,hex('#b87858'));
+    b.box(x+.12,6.28,zz+.1,1.05,.38,.04,hex('#f0be6f'),.65);
   }
-  // 鵝鑾鼻燈塔：白色塔身、黑色燈室
-  {
-    const [lx, lz] = w.tip, h = w.height(lx + 0.5, lz + 0.5), white = hex('#f4f4f0');
-    b.box(lx - 0.2, h, lz - 0.2, 1.4, 4.5, 1.4, white); b.box(lx - 0.05, h + 4.5, lz - 0.05, 1.1, 0.6, 1.1, white);
-    b.box(lx - 0.35, h + 5.1, lz - 0.35, 1.7, 0.2, 1.7, hex('#3a3f46'));
-    b.box(lx + 0.05, h + 5.3, lz + 0.05, 0.9, 0.8, 0.9, hex('#fff2b0'), 1);
-    b.box(lx - 0.05, h + 6.1, lz - 0.05, 1.1, 0.4, 1.1, hex('#30353c'));
-    w.lamp = [lx + 0.5, h + 5.7, lz + 0.5];
+  // 台北101的八節竹節剪影：青綠玻璃、層疊挑檐、細長尖塔。
+  const [tx,tz]=PLACES.tower, y=w.towerTop;
+  for(let i=0;i<8;i++){
+    const q=5.35-i*.22, yy=9+i*(y-9)/8, h=(y-9)/8;
+    b.box(tx-q/2+.30,yy,tz-q/2+.30,q-.60,h-.22,q-.60,hex('#4b8986'),.06);
+    b.box(tx-q/2,yy+h-.30,tz-q/2,q,.30,q,hex('#77ae9d'),.19);
+    b.box(tx-q/2+.16,yy+.20,tz-q/2+.16,q-.32,.22,q-.32,hex('#acd8c5'),.35);
   }
-  // 拉魯島上的小亭
-  {
-    const [lx, lz] = PLACES.lake, k = S, red = hex('#b9483c');
-    for (const [a, c] of [[0.15, 0.15], [0.7, 0.7], [0.7, 0.15], [0.15, 0.7]]) b.box(lx + (a - 0.5) * k + 0.5, 3, lz + (c - 0.5) * k + 0.5, 0.15 * k, 1.2 * k, 0.15 * k, red);
-    b.box(lx + (-0.1 - 0.5) * k + 0.5, 3 + 1.2 * k, lz + (-0.1 - 0.5) * k + 0.5, 1.2 * k, 0.25 * k, 1.2 * k, hex('#2f4f6f'));
+  b.box(tx-1.45,y,tz-1.45,2.9,1.8,2.9,hex('#7fb5ad'));
+  b.box(tx-.85,y+1.8,tz-.85,1.7,1.5,1.7,hex('#6fa8a0'));
+  b.box(tx-.16,y+3.3,tz-.16,.32,4,.32,hex('#e8eef3'),.6);
+  // 台北小巨蛋：橢圓階梯拱頂，銀灰屋面與青色玻璃長窗。
+  const [ax,az]=PLACES.arena;
+  for(let i=0;i<3;i++)b.box(ax-4.8+i*.65,9+i*.85,az-3.6+i*.5,9.6-i*1.3,.85,7.2-i,hex(i%2?'#c2ccd4':'#ecefed'));
+  b.box(ax-3.8,6,az+3.55,7.6,1.1,.07,hex('#79c3df'),.3);
+  // 大直美麗華百米摩天輪的方塊化環形輪廓，保留夜間暖色車廂。
+  const [fx,fz]=PLACES.wheel, fy=14, rr=6;
+  b.box(fx-.55,8,fz-.3,.35,7,.6,hex('#b5d2d8'));
+  b.box(fx+.2,8,fz-.3,.35,7,.6,hex('#b5d2d8'));
+  for(let i=0;i<48;i++){
+    const an=i/48*Math.PI*2, x=fx+Math.cos(an)*rr,y=fy+Math.sin(an)*rr;
+    b.box(x-.25,y-.25,fz-.25,.5,.5,.5,hex('#76cbd4'),.38);
+    if(i%4===0)b.box(x-.42,y-.6,fz-.5,.84,.75,1,hex(i%8?'#e5be76':'#c77f86'),.25);
+    for(let j=1;j<6&&i%6===0;j++)b.box(fx+Math.cos(an)*j-.12,fy+Math.sin(an)*j-.12,fz-.12,.24,.24,.24,hex('#9dbcc8'));
   }
-  // 高塔頂與避雷尖
-  const tx = w.tower[0] + 1, tz = w.tower[1] + 1;
-  b.box(tx + 0.5, w.towerTop, tz + 0.5, 3, 1.5, 3, hex('#7fb5ad'));
-  b.box(tx + 1, w.towerTop + 1.5, tz + 1, 2, 1.5, 2, hex('#6fa8a0'));
-  b.box(tx + 1.8, w.towerTop + 3, tz + 1.8, 0.4, 4, 0.4, hex('#e8eef3'), 0.6);
   return b;
 }
 
 // 水面網格：每個頂點存水深，用來畫淺水與浪花
 export function waterData(w) {
-  const out = [], S = 2, lo = -160, hi = N + 160;
-  const depth = (x, z) => {
-    if (x < 0 || z < 0 || x >= N || z >= N) return 8;
-    const xi = clamp(Math.round(x), 0, N - 1), zi = clamp(Math.round(z), 0, N - 1);
-    return WATER - w.H[zi * N + xi];
-  };
-  const quad = (x, z, s) => {
-    const X = x + s, Z = z + s;
-    for (const [px, pz] of [[x, z], [x, Z], [X, Z], [x, z], [X, Z], [X, z]]) out.push(px, pz, depth(px, pz));
-  };
-  // 近處細格、遠處大格（-16..N+16 的範圍剛好對齊 16 格）
-  for (let z = -16; z < N + 16; z += S) for (let x = -16; x < N + 16; x += S) quad(x, z, S);
-  for (let z = lo; z < hi; z += 16) for (let x = lo; x < hi; x += 16) {
-    if (x >= -16 && x + 16 <= N + 16 && z >= -16 && z + 16 <= N + 16) continue;
-    quad(x, z, 16);
+  const out=[], step=2;
+  // 只繪河道；原本全島外的海面移除，避免城市像一座浮在水中的島。
+  const depth=(x,z)=> x<0||z<0||x>=N||z>=N?2:WATER-w.height(x,z);
+  for(let z=0;z<N;z+=step)for(let x=Math.max(0,Math.floor(CURRENT.x-CURRENT.half-8));x<Math.min(N,CURRENT.x+CURRENT.half+8);x+=step) {
+    const X=x+step,Z=Math.min(N,z+step);
+    for(const [px,pz] of [[x,z],[x,Z],[X,Z],[x,z],[X,Z],[X,z]])out.push(px,pz,depth(px,pz));
   }
   return new Float32Array(out);
 }
