@@ -11,6 +11,8 @@ PO 試玩回饋：對桌出拳、獨立回合結果、文案酒館化、正確�
 - [x] 上一版整合桌機與手機 390×844 實際入口／出拳／店家卡／街景測試；[CI 通過](https://github.com/seasu/tavern-heroes/actions/runs/52937906113)、[截圖](https://github.com/seasu/tavern-heroes/actions/runs/52937906113/artifacts/18319120251)。
 - [x] PO 暫緩發布，增加 15 種酒仙專屬掌型；對手掌朝下，移除底部自己頭像，放大對手立繪。
 - [x] 新掌型、無底部頭像、放大立繪之整合瀏覽器試玩通過；[QA](https://github.com/seasu/tavern-heroes/actions/runs/52939082749)・[390×844 實拍](https://github.com/seasu/tavern-heroes/actions/runs/52939082749/artifacts/18319561550)。
+- [x] PO 選擇再調整：遊戲類型移到頂部、房間式多重框線移除，底部指令與按鈕精簡，保留對手與玩家手勢。
+- [ ] 新版簡潔介面整合驗收。
 - [ ] PO 核准合併與發布。
 
 酒館、遊戲及角色均虛擬改編，不需要實際飲酒。實景圖片若獲得授權，可替換示意封面；Google Places API 不預先快取照片，且需要 API key、計費及署名。

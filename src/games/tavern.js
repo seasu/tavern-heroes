@@ -5,7 +5,7 @@ export const rpsResult=(a,b)=>(a-b+3)%3===0?0:(a-b+3)%3===1?1:-1;
 export const diceCount=(a,b,p)=>[...a,...b].filter(x=>x===p).length;
 const rand=n=>Math.floor(Math.random()*n), dice=()=>Array.from({length:5},()=>1+rand(6));
 const limit=(n,a,b)=>Math.max(a,Math.min(b,n));
-const modes={fist:'tavernFist',rhythm:'tavern369',liar:'tavernDice',rps:'tavernRPS'};
+
 const moveKeys=['tavernRock','tavernPaper','tavernScissors'];
 const fingers=[0,5,2];
 const gold='#efcf8b', ice='#8bd6f5', ink='#edf5fd', muted='#a4b8ce';
@@ -146,38 +146,37 @@ function table(A,{star,ease},mode){
  function settle(challenge){S.actual=diceCount(own,opp,bid.face);const truth=S.actual>=bid.count;result((challenge?!truth:truth)?1:-1);}
  function raise(count,face){bid={count,face};const seen=opp.filter(x=>x===face).length;if(count>=10||count>seen+2||rand(3)===0)return settle(false);if(face<6)bid.face++;else{bid.count++;bid.face=1;}showBid();}
  function layout(){
-   const a=A.lay.area,n=S.buttons.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols)||1,p=10,gap=8;
-   const h=limit((a.h-175-rows*gap)/rows,46,82),w=(a.w-p*2-gap*(cols-1))/cols,top=a.y+a.h-p-rows*h-(rows-1)*gap;
-   return {a,top,stage:{x:a.x+p,y:a.y+48,w:a.w-2*p,h:Math.max(48,top-a.y-58)},rects:S.buttons.map((b,i)=>({x:a.x+p+(i%cols)*(w+gap),y:top+Math.floor(i/cols)*(h+gap),w,h,b}))};
+   const a=A.lay.area,n=S.buttons.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols)||1,p=12,gap=10;
+   const h=limit((a.h-162-rows*gap)/rows,46,68),w=(a.w-p*2-gap*(cols-1))/cols,top=a.y+a.h-p-rows*h-(rows-1)*gap;
+   return {a,top,stage:{x:a.x+p,y:a.y+2,w:a.w-2*p,h:Math.max(46,top-a.y-43)},rects:S.buttons.map((b,i)=>({x:a.x+p+(i%cols)*(w+gap),y:top+Math.floor(i/cols)*(h+gap),w,h,b}))};
  }
  function drawStage(L){
    const g=A.g,{x,y,w,h}=L.stage,C=x+w/2,Y=y+h/2,r=Math.min(w,h),fs=limit(r*.37,37,90);
-   rect(A,x,y,w,h,14,grad(g,x,y,x+w,y+h,'#253c51','#112337'),'#688cad9e');
-   g.save();g.globalAlpha=.15;path(g,[[x+12,y+30],[x+w-12,y+30]],gold,1);path(g,[[x+12,y+h-28],[x+w-12,y+h-28]],gold,1);g.restore();
+
    const pulse=.85+.15*Math.sin(A.time*3);
    if(mode==='fist'||mode==='rps'){
      // 對桌：對手在上，玩家在下；中央桌緣固定，手勢不因顯示結果而換位。
-     const hh=h/2,handSize=limit(Math.min(w*.24,hh*.86),28,99);
+     const hh=h/2,handSize=limit(Math.min(w*.32,hh*.81),28,112);
      for(const which of [true,false]){
        const cy=y+(which ? .25 : .75)*h, col=which?ice:gold;
        const value=which?(S.reveal?(mode==='fist'?S.npcHand:fingers[S.npcMove]):null):(mode==='fist'?S.hand:(S.playerMove==null?null:fingers[S.playerMove]));
-       const left=x+12, right=x+w-12;
-       rect(A,left,cy-hh*.39,w-24,hh*.78,12,grad(g,left,cy-hh/2,right,cy+hh/2,which?'#243d54':'#44382f',which?'#14283e':'#281e21'),which?'#76a4c77e':'#c6a16b7e');
-       const ring=Math.min(handSize*.62,hh*.36);
-       circle(g,C,cy,ring,'#192737',col);
-       if(value==null){g.save();g.globalAlpha=.30;hand(A,C,cy,handSize,0,col,false,which?npcSkin:null,which);g.restore();circle(g,C+ring*.73,cy-ring*.55,12,'#102439',col);text(g,'?',C+ring*.73,cy-ring*.55,16,col,900);}
+       const ring=Math.min(handSize*.69,hh*.37);
+       // 光暈指示座位，不再疊加矩形框或環形框。
+       const halo=g.createRadialGradient?.(C,cy,0,C,cy,ring*1.65);
+       if(halo){halo.addColorStop(0,which?'rgba(74,140,162,.24)':'rgba(176,133,75,.18)');halo.addColorStop(1,'rgba(0,0,0,0)');circle(g,C,cy,ring*1.65,halo);}
+       if(value==null){g.save();g.globalAlpha=.30;hand(A,C,cy,handSize,0,col,false,which?npcSkin:null,which);g.restore();text(g,'?',C+ring*.95,cy-ring*.53,18,col,800);}
        else hand(A,C,cy,handSize,value,col,false,which?npcSkin:null,which);
-       text(g,T(which?'tavernNPC':'tavernYou'),x+w*.19,cy,16,col,800,w*.30);
+       text(g,T(which?'tavernNPC':'tavernYou'),x+w*.15,cy,16,col,700,w*.28);
        let detail='';
        if(mode==='fist'){
          const guess=which?S.npcGuess:S.guess;
          if(S.reveal&&guess!=null)detail=T('tavernGuessN',{n:guess});
          else if(value!=null)detail=T('tavernFingerN',{n:value});
        }else if(S.reveal)detail=T(moveKeys[which?S.npcMove:S.playerMove]);
-       if(detail)text(g,detail,x+w*.81,cy,16,col,700,w*.29);
+       if(detail)text(g,detail,x+w*.85,cy,17,col,700,w*.28);
      }
-     path(g,[[x+18,Y],[C-22,Y]],'#8d7659',1.4);path(g,[[C+22,Y],[x+w-18,Y]],'#8d7659',1.4);
-     circle(g,C,Y,15,'#172538','#8d7659');text(g,'VS',C,Y,13,muted,900);
+     path(g,[[x+24,Y],[C-23,Y]],'rgba(164,184,206,.17)',1);path(g,[[C+23,Y],[x+w-24,Y]],'rgba(164,184,206,.17)',1);
+     text(g,'VS',C,Y,14,muted,700);
    } else if(mode==='liar'){
      const ds=Math.min(w/6.5,(h-42)/2.8,42),dx=(w-ds*5-5*3)/2;
      text(g,T('tavernNPC'),C,y+11,16,ice,700);
@@ -190,8 +189,7 @@ function table(A,{star,ease},mode){
      const current=S.reveal?S.n-1:S.n,npc=S.npcNum;
      text(g,T('tavernNPC'),x+w*.22,y+18,16,ice,700);
      const nc=clapCount(npc);badge(A,x+w*.22,Y,fs*.9,nc?'clap':'number',nc||npc,ice,npcSkin,true);
-     const cx=x+w*.68;circle(g,cx,Y,r*.26,'#203b53',gold);
-     circle(g,cx,Y,r*.28,null,'rgba(239,207,139,'+pulse*.58+')');
+     const cx=x+w*.68;circle(g,cx,Y,r*.25,'rgba(239,207,139,'+pulse*.09+')');
      text(g,T('tavernYou'),cx,y+18,16,gold,700);text(g,current,cx,Y,Math.min(46,fs*.65),gold,900);
      if(S.reveal)text(g,S.actual?T('tavernClaps',{n:S.actual}):T('tavernSay',{n:current}),cx,y+h-14,16,ice,800);
    }
@@ -201,17 +199,21 @@ function table(A,{star,ease},mode){
    tick(dt){if(S.roundResult!==null)return;S.clock-=dt;score();if(S.clock<=0||S.miss>=maxMiss)A.lose();},
    revive(){S.miss=Math.max(0,maxMiss-2);S.clock=Math.max(15,S.clock);S.wait=0;next();score();},
    busy(){return S.roundResult!==null&&S.wins<target;},
+   controlRects(){return layout().rects.map(({x,y,w,h})=>({x,y,w,h}));},
    down(x,y){if(S.roundResult!==null||S.wins>=target||S.miss>=maxMiss)return;layout().rects.find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h)?.b.fn();},
    draw(){const g=A.g,L=layout(),a=L.a;g.save();
-     rect(A,a.x,a.y,a.w,a.h,18,grad(g,a.x,a.y,a.x+a.w,a.y+a.h,'rgba(29,51,75,.94)','rgba(10,23,39,.97)'),'#779bb36e');
-     // 一次只顯示當前任務，主控制按鈕集中在下方。
-     text(g,T(modes[mode]),a.x+a.w/2,a.y+17,19,gold,900,a.w-24);
-     text(g,T(S.phase),a.x+a.w/2,a.y+36,16,muted,600,a.w-24);
+     // 單一視覺層級：角色與手勢不再放在套框卡片內，指令靠近選擇區。
      drawStage(L);
-     for(const q of L.rects){const c=q.b,icon=Math.min(q.w*.52,q.h*.58,53);
-       rect(A,q.x,q.y,q.w,q.h,12,grad(g,q.x,q.y,q.x,q.y+q.h,'#304d68','#172e47'),'#83adcd9e');
-       badge(A,q.x+q.w/2,q.y+q.h*.39,icon,c.kind,c.value);
-       text(g,c.label,q.x+q.w/2,q.y+q.h-13,16,ink,800,q.w-6);
+     text(g,T(S.phase),a.x+a.w/2,L.top-19,16,ink,650,a.w-12);
+     for(const q of L.rects){const c=q.b,icon=Math.min(q.w*.45,q.h*.58,46);
+       // 六個觸控鍵僅以半透明實心底區隔；不畫外框。
+       rect(A,q.x,q.y,q.w,q.h,10,'rgba(111,151,178,.17)',null);
+       if(mode==='fist'&&c.kind==='number'){
+         text(g,c.value,q.x+q.w/2,q.y+q.h/2,30,gold,750);
+       }else{
+         badge(A,q.x+q.w/2,q.y+q.h*.36,icon,c.kind,c.value);
+         text(g,c.label,q.x+q.w/2,q.y+q.h-13,16,ink,700,q.w-8);
+       }
      }
      g.restore();
    }
@@ -222,3 +224,4 @@ export const rhythm369=(A,o)=>table(A,o,'rhythm');
 export const liarDice=(A,o)=>table(A,o,'liar');
 export const rockPaper=(A,o)=>table(A,o,'rps');
 taiwanFist.key='taiwanFist';rhythm369.key='rhythm369';liarDice.key='liarDice';rockPaper.key='rockPaper';
+taiwanFist.label='tavernFist';rhythm369.label='tavern369';liarDice.label='tavernDice';rockPaper.label='tavernRPS';

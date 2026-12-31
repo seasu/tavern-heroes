@@ -49,13 +49,15 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await page.locator('#battle .msg button').click();
       await page.waitForFunction(()=>document.querySelector('#battle').classList.contains('show')&&!document.querySelector('#battle .msg').classList.contains('show'));
       await page.waitForTimeout(250);
+      assert.equal(await page.locator('#battle .game-kind').textContent(),['台灣拳','三六九','大話骰','石頭剪刀布'][index]);
+      const headerBounds=await page.locator('#battle .game-kind').boundingBox();const statsBounds=await page.locator('#battle header').boundingBox();assert.ok(headerBounds.y+headerBounds.height<statsBounds.y,'game title above status with space');
       await snap('0'+(index+1)+'-'+name+'-390x844');
       // Actual first fist round: click an upper-row choice, then its guess, across desktop and mobile.
       if(index===0){
        const coords=await page.evaluate(()=>{
-         const {area:a,ey,er}=__battle.layout(),h=innerHeight,w=innerWidth;
-         const bh=Math.max(46,Math.min(82,(a.h-175-16)/2)),bw=(a.w-20-16)/3;
-         return {x:a.x+10+bw/2,dx:bw+8,dy:bh+8,y:a.y+a.h-10-2*bh-8+bh/2,area:a,er,ey,w,h};
+         const {area,ey,er}=__battle.layout(),r=__battle.game().controlRects();
+         const center=q=>({x:q.x+q.w/2,y:q.y+q.h/2}),c0=center(r[0]),c1=center(r[1]),c3=center(r[3]);
+         return {x:c0.x,y:c0.y,dx:c1.x-c0.x,dy:c3.y-c0.y,area,er,ey,w:innerWidth,h:innerHeight};
        });
        if(viewport.width===390){assert.ok(coords.area.y>330,'opponent has expanded portrait area');assert.ok(coords.area.y+coords.area.h>820,'controls fill former avatar area');}
        // NPC shows THREE fingers (toward player); player shows one and correctly guesses four.
@@ -75,7 +77,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
        console.log('PASS fist result remains through Continue; next round works',viewport);
       }
       if(index===3){
-       const point=await page.evaluate(()=>{const a=__battle.layout().area;const bh=Math.max(46,Math.min(82,a.h-183)),bw=(a.w-36)/3;return {x:a.x+10+2*(bw+8)+bw/2,y:a.y+a.h-10-bh/2};});
+       const point=await page.evaluate(()=>{const r=__battle.game().controlRects()[2];return {x:r.x+r.w/2,y:r.y+r.h/2};});
        // Lion paper (five fingers) vs player scissors, actual reveal before the dialog.
        await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.4;});
        await page.mouse.click(point.x,point.y);

@@ -30,6 +30,7 @@ export const TILE = [['#4aa3d6', 'wave'], ['#45a884', 'tri'], ['#df86a6', 'flowe
 const el = document.createElement('div');
 el.id = 'battle';
 el.innerHTML = `<canvas></canvas>
+  <div class="game-kind" role="heading" aria-level="2"></div>
   <header><b></b><div class="bar"><i></i></div><span class="hp"></span></header>
   <div class="msg"><h3></h3><p></p><button></button></div>
   <div class="vic"><div class="vimg"><img class="vb" alt=""></div><h2></h2><p class="vs"></p>
@@ -38,7 +39,14 @@ el.innerHTML = `<canvas></canvas>
 document.body.appendChild(el);
 // 回合結算只覆蓋中央，不把底部輸入區換掉；原本開戰／失敗遮罩仍維持毛玻璃。
 const roundStyle=document.createElement('style');
-roundStyle.textContent=`#battle:has(.msg.round.show)::before{background:rgba(6,12,22,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
+roundStyle.textContent=`#battle .game-kind{position:absolute;top:calc(14px + var(--st));left:50%;transform:translateX(-50%);width:calc(100% - 112px);text-align:center;font-size:22px;font-weight:850;line-height:1.25;color:#f2d299;letter-spacing:.06em;pointer-events:none}
+#battle header{left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 36px));right:auto;top:calc(54px + var(--st));gap:10px;font-weight:650}
+#battle header b{max-width:36%;font-weight:700}
+#battle .bar{height:4px;min-width:26px}
+#battle .hp{font-weight:650;color:#d6dfea}
+#battle .quit{border:0;background:transparent}
+#battle:has(.vic.show) .game-kind{display:none}
+#battle:has(.msg.round.show)::before{background:rgba(6,12,22,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
 #battle .msg.round{background:rgba(16,30,45,.97);border-color:rgba(239,207,139,.65);box-shadow:0 18px 70px #02070cbb;top:43%}
 #battle .msg.round h3{color:#efcf8b}
 #battle .msg.round button{border-color:#efcf8b;color:#fff2cf;background:#3b3c38}
@@ -92,7 +100,8 @@ function start(node, lv, done, ph = 0) {
   size();
   el.querySelector('header b').textContent = `${node.name} ${'★'.repeat(node.star || 1)}` + (node.boss ? ` ${ph + 1}/${BOSS_PHASES.length}` : '');
   // BOSS 不會因為輸過而變簡單
-  S.game = gameOf(node, ph)(api, { star: node.star || 1, ease: node.boss ? 0 : Math.min(2, tries[node.id] || 0) });
+  const make=gameOf(node,ph);el.querySelector('.game-kind').textContent=t(make.label);
+  S.game = make(api, { star: node.star || 1, ease: node.boss ? 0 : Math.min(2, tries[node.id] || 0) });
   bar.style.width = '0%';
 }
 
@@ -150,13 +159,13 @@ function size() {
   const sl = sa('l'), sr = sa('r'), sb = sa('b');
   // 橫向：濁流與守護獸放左邊，玩法區占右邊整個高度
   if (w > h * 1.15) {
-    const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 56;
+    const lw = Math.max(170, Math.min(w * 0.36, 320)), x0 = sl + lw, aw = Math.min(w - x0 - sr - 16, 560), top = 92 + sa('t');
     const er = Math.min(lw * 0.32, (h - top) * 0.29);
     S.lay = { w, h, ex: sl + lw / 2, ey: top + (h - top) * 0.45, er, gx: sl + lw / 2, gy: h - 40 - sb,
       area: { x: x0 + (w - x0 - sr - aw) / 2, y: top, w: aw, h: h - top - 12 - sb } };
     return S.lay;
   }
-  const top = 56 + sa('t'), enemyH = Math.max(130, Math.min(320, h * 0.34)), bottom = 12 + sb;
+  const top = 92 + sa('t'), enemyH = Math.max(120, Math.min(320, h * 0.32)), bottom = 12 + sb;
   const aw = Math.min(w, 460) - 32;
   S.lay = { w, h, ex: w / 2, ey: top + enemyH * 0.50, er: enemyH * 0.35, gx: w / 2, gy: h - 44,
     area: { x: (w - aw) / 2, y: top + enemyH, w: aw, h: h - top - enemyH - bottom } };

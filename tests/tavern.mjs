@@ -42,10 +42,10 @@ try {
  const A={g,t:(k,v)=>k+(v?.n!=null?' '+v.n:''),lay:{area,gx:5,gy:10},info:no,add:n=>{progress+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:()=>miss++,lose:()=>{throw Error('unexpected lose')},roundResult:(title,body,button,done)=>{modal={title,body,button,done}}};
  const game=taiwanFist(A,{star:1,ease:0});
  // First control in the first row at both selection steps.
- game.down(60,510);game.down(60,510);
+ const first=()=>{const r=game.controlRects()[0];game.down(r.x+r.w/2,r.y+r.h/2);};first();first();
  assert.equal(modal?.title,'tavernTie');assert.match(modal.body,/tavernTotal 0/);assert.equal(modal.button,'tavernContinue');
- const before=modal;game.tick(500);game.down(60,510);assert.equal(modal,before);assert.equal(progress,0);assert.equal(miss,0);
- modal.done();modal=null;game.down(60,510);game.down(60,510);assert.equal(modal?.title,'tavernTie');
+ const before=modal;game.tick(500);first();assert.equal(modal,before);assert.equal(progress,0);assert.equal(miss,0);
+ modal.done();modal=null;first();first();assert.equal(modal?.title,'tavernTie');
  console.log('PASS result remains until Continue; controls cannot accept input while result is shown');
 }finally{Math.random=prevRandom;}
 
