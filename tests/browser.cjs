@@ -39,6 +39,25 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await page.waitForFunction(()=>document.querySelector('#battle').classList.contains('show')&&!document.querySelector('#battle .msg').classList.contains('show'));
       await page.waitForTimeout(250);
       await snap('0'+(index+1)+'-'+name+'-390x844');
+      // Actual first fist round: click an upper-row choice, then its guess, across desktop and mobile.
+      if(index===0){
+       const coords=await page.evaluate(()=>{
+         const w=innerWidth,h=innerHeight,wide=w>h*1.15;
+         let x,y,aw,ah;if(wide){const lw=Math.max(170,Math.min(w*.36,320));aw=Math.min(w-lw-16,560);x=lw+(w-lw-aw)/2;y=56;ah=h-68;}
+         else{const eh=Math.max(120,Math.min(240,h*.26));aw=Math.min(w,460)-32;x=(w-aw)/2;y=56+eh;ah=h-56-eh-76;}
+         const bh=Math.max(46,Math.min(82,(ah-175-16)/2)),bw=(aw-20-16)/3;
+         return {x:x+10+bw/2,y:y+ah-10-2*bh-8+bh/2};
+       });
+       await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);
+       const result=page.locator('#battle .msg.round.show');
+       await result.waitFor({state:'visible'});assert.match(await result.locator('p').textContent(),/合計/);
+       await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');
+       await snap('01b-fist-result-390x844');
+       await result.locator('button').click();await result.waitFor({state:'hidden'});
+       await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);await result.waitFor({state:'visible'});
+       await result.locator('button').click();await result.waitFor({state:'hidden'});
+       console.log('PASS fist result remains through Continue; next round works',viewport);
+      }
       await page.locator('#battle .quit').click();
       await page.waitForFunction(()=>__game.G.state==='play');
    }

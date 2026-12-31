@@ -36,6 +36,14 @@ el.innerHTML = `<canvas></canvas>
     <div class="vrw"><small></small><ul></ul></div><button></button></div>
   <button class="xbtn quit" aria-label="leave"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 document.body.appendChild(el);
+// 回合結算只覆蓋中央，不把底部輸入區換掉；原本開戰／失敗遮罩仍維持毛玻璃。
+const roundStyle=document.createElement('style');
+roundStyle.textContent=`#battle:has(.msg.round.show)::before{background:rgba(6,12,22,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
+#battle .msg.round{background:rgba(16,30,45,.97);border-color:rgba(239,207,139,.65);box-shadow:0 18px 70px #02070cbb;top:43%}
+#battle .msg.round h3{color:#efcf8b}
+#battle .msg.round button{border-color:#efcf8b;color:#fff2cf;background:#3b3c38}
+@media (orientation:landscape) and (max-height:600px){#battle .msg.round{top:50%;max-width:340px}}`;
+document.head.appendChild(roundStyle);
 const cv = el.querySelector('canvas'), g = cv.getContext('2d');
 const bar = el.querySelector('.bar i'), hpEl = el.querySelector('.hp');
 const vic = el.querySelector('.vic');
@@ -56,7 +64,7 @@ function loadMe() { let v = 'liu'; try { v = localStorage.getItem('th-avatar') |
 const quitB = el.querySelector('.quit');
 quitB.addEventListener('click', e => {
   e.stopPropagation(); if (!S || S.win) return;
-  const done = S.done; S = null; msg.classList.remove('show'); el.classList.remove('show'); cancelAnimationFrame(raf); sfx.deny(); done && done(false);
+  const done = S.done; S = null; msg.classList.remove('show','round'); el.classList.remove('show'); cancelAnimationFrame(raf); sfx.deny(); done && done(false);
 });
 const tries = {};
 // 物品加成與飽足：由 main 每場開打前設定（perk(id)：有沒有這樣裝備；hungry：肚子餓淨化力變弱）
@@ -93,8 +101,10 @@ function start(node, lv, done, ph = 0) {
 }
 
 function showMsg(h, p, btn, fn) {
+  msg.classList.remove('round');
   msgH.textContent = h; msgP.textContent = p; msgB.textContent = btn; msg.classList.add('show');
-  msgB.onclick = e => { e.stopPropagation(); msg.classList.remove('show'); fn(); };
+  msg.setAttribute('role','dialog');msg.setAttribute('aria-modal','true');msg.setAttribute('aria-label',h);
+  msgB.onclick = e => { e.stopPropagation(); msg.classList.remove('show','round'); fn(); };
 }
 
 // 給玩法用的工具
@@ -116,6 +126,11 @@ const api = {
   hurt() { S.shake = 0.3; sfx.hurt(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch { } },
   shake(s = 0.3) { S.shake = s; },
   buzz(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch { } },
+  roundResult(h,p,btn,fn) {
+    S.run=false;
+    showMsg(h,p,btn,()=>{if(!S)return;S.run=true;fn();});
+    msg.classList.add('round');msgB.focus({preventScroll:true});
+  },
   lose() { lose(); },
   tile, rr,
 };

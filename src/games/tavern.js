@@ -62,10 +62,20 @@ function table(A,{star,ease},mode){
  const btn=(label,kind,value,fn)=>({label,kind,value,fn});
  const score=()=>A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:Math.ceil(S.clock)}));
  function result(r){
-   S.roundResult=r;S.reveal=true;S.phase='tavernResult';S.wait=1.45;S.buttons=[];
+   S.roundResult=r;S.reveal=true;
    if(r>0){S.wins++;A.add(100/target,true);A.sfx.hit(S.wins);const l=A.lay;A.shoot(l.gx,l.gy,'#f3cf8b');A.buzz();}
    else if(r<0)A.hurt(),S.miss++;
    score();
+   const title=T(r>0?'tavernWin':r<0?'tavernLoss':'tavernTie');
+   let lines=[];
+   if(mode==='fist') lines=[T('tavernNPC')+'：'+T('tavernFingerN',{n:S.npcHand})+' · '+T('tavernGuessN',{n:S.npcGuess}),T('tavernYou')+'：'+T('tavernFingerN',{n:S.hand})+' · '+T('tavernGuessN',{n:S.guess}),T('tavernTotal',{n:S.actual})];
+   else if(mode==='rps') lines=[T('tavernNPC')+'：'+T(moveKeys[S.npcMove]),T('tavernYou')+'：'+T(moveKeys[S.playerMove])];
+   else if(mode==='liar') lines=[T('tavernBid',{n:bid.count,p:bid.face}),T('tavernTotal',{n:S.actual})];
+   else lines=[S.actual?T('tavernClaps',{n:S.actual}):T('tavernSay',{n:S.n})];
+   A.roundResult(title,lines.join('\n'),T('tavernContinue'),()=>{
+     if(S.miss>=maxMiss){A.lose();return;}
+     if(S.wins<target)next();
+   });
  }
  const guesses=n=>Array.from({length:6},(_,i)=>n+i).filter(n=>n!==5);
  function next(){
@@ -88,7 +98,7 @@ function table(A,{star,ease},mode){
  function raise(count,face){bid={count,face};const seen=opp.filter(x=>x===face).length;if(count>=10||count>seen+2||rand(3)===0)return settle(false);if(face<6)bid.face++;else{bid.count++;bid.face=1;}showBid();}
  function layout(){
    const a=A.lay.area,n=S.buttons.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols)||1,p=10,gap=8;
-   const h=limit((a.h-128-rows*gap)/rows,46,86),w=(a.w-p*2-gap*(cols-1))/cols,top=a.y+a.h-p-rows*h-(rows-1)*gap;
+   const h=limit((a.h-175-rows*gap)/rows,46,82),w=(a.w-p*2-gap*(cols-1))/cols,top=a.y+a.h-p-rows*h-(rows-1)*gap;
    return {a,top,stage:{x:a.x+p,y:a.y+48,w:a.w-2*p,h:Math.max(48,top-a.y-58)},rects:S.buttons.map((b,i)=>({x:a.x+p+(i%cols)*(w+gap),y:top+Math.floor(i/cols)*(h+gap),w,h,b}))};
  }
  function drawStage(L){
@@ -96,19 +106,29 @@ function table(A,{star,ease},mode){
    rect(A,x,y,w,h,14,grad(g,x,y,x+w,y+h,'#253c51','#112337'),'#688cad9e');
    g.save();g.globalAlpha=.15;path(g,[[x+12,y+30],[x+w-12,y+30]],gold,1);path(g,[[x+12,y+h-28],[x+w-12,y+h-28]],gold,1);g.restore();
    const pulse=.85+.15*Math.sin(A.time*3);
-   const face=(cx,symbol,which)=>{
-     circle(g,cx,Y+2,Math.min(fs*.72,h*.36),'#12243b',which?ice:gold);
-     if(symbol==null){g.save();g.globalAlpha=0.32;hand(A,cx,Y+3,fs,0,which?ice:gold,which);g.restore();circle(g,cx+fs*.44,Y-fs*.39,14,'#102439',which?ice:gold);text(g,'?',cx+fs*.44,Y-fs*.39+1,18,which?ice:gold,900);}
-     else hand(A,cx,Y+3,fs,symbol,which?ice:gold,which);
-   };
    if(mode==='fist'||mode==='rps'){
-     const left=C-w*.25,right=C+w*.25;
-     text(g,T('tavernYou'),left,y+14,16,gold,700);text(g,T('tavernNPC'),right,y+14,16,ice,700);
-     face(left,mode==='fist'?S.hand:(S.playerMove==null?null:fingers[S.playerMove]),false);
-     face(right,S.reveal?(mode==='fist'?S.npcHand:fingers[S.npcMove]):null,true);
-     text(g,'VS',C,Y,17,muted,800);
-     if(S.reveal&&mode==='fist'){text(g,T('tavernGuessN',{n:S.guess}),left,y+h-16,16,gold,700);text(g,T('tavernGuessN',{n:S.npcGuess}),right,y+h-16,16,ice,700);}
-     else if(S.reveal&&mode==='rps'){text(g,T(moveKeys[S.playerMove]),left,y+h-16,16,gold,700);text(g,T(moveKeys[S.npcMove]),right,y+h-16,16,ice,700);}
+     // 對桌：對手在上，玩家在下；中央桌緣固定，手勢不因顯示結果而換位。
+     const hh=h/2,handSize=limit(Math.min(w*.24,hh*.86),28,99);
+     for(const which of [true,false]){
+       const cy=y+(which ? .25 : .75)*h, col=which?ice:gold;
+       const value=which?(S.reveal?(mode==='fist'?S.npcHand:fingers[S.npcMove]):null):(mode==='fist'?S.hand:(S.playerMove==null?null:fingers[S.playerMove]));
+       const left=x+12, right=x+w-12;
+       rect(A,left,cy-hh*.39,w-24,hh*.78,12,grad(g,left,cy-hh/2,right,cy+hh/2,which?'#243d54':'#44382f',which?'#14283e':'#281e21'),which?'#76a4c77e':'#c6a16b7e');
+       const ring=Math.min(handSize*.62,hh*.36);
+       circle(g,C,cy,ring,'#192737',col);
+       if(value==null){g.save();g.globalAlpha=.30;hand(A,C,cy,handSize,0,col,which);g.restore();circle(g,C+ring*.73,cy-ring*.55,12,'#102439',col);text(g,'?',C+ring*.73,cy-ring*.55,16,col,900);}
+       else hand(A,C,cy,handSize,value,col,which);
+       text(g,T(which?'tavernNPC':'tavernYou'),x+w*.19,cy,16,col,800,w*.30);
+       let detail='';
+       if(mode==='fist'){
+         const guess=which?S.npcGuess:S.guess;
+         if(S.reveal&&guess!=null)detail=T('tavernGuessN',{n:guess});
+         else if(value!=null)detail=T('tavernFingerN',{n:value});
+       }else if(S.reveal)detail=T(moveKeys[which?S.npcMove:S.playerMove]);
+       if(detail)text(g,detail,x+w*.81,cy,16,col,700,w*.29);
+     }
+     path(g,[[x+18,Y],[C-22,Y]],'#8d7659',1.4);path(g,[[C+22,Y],[x+w-18,Y]],'#8d7659',1.4);
+     circle(g,C,Y,15,'#172538','#8d7659');text(g,'VS',C,Y,13,muted,900);
    } else if(mode==='liar'){
      const ds=Math.min(w/6.5,(h-42)/2.8,42),dx=(w-ds*5-5*3)/2;
      text(g,T('tavernNPC'),C,y+11,16,ice,700);
@@ -129,9 +149,10 @@ function table(A,{star,ease},mode){
  }
  next();score();
  return {
-   tick(dt){if(S.wait>0){S.wait-=dt;if(S.wait<=0&&S.wins<target&&S.miss<maxMiss)next();return;}S.clock-=dt;score();if(S.clock<=0||S.miss>=maxMiss)A.lose();},
+   tick(dt){if(S.roundResult!==null)return;S.clock-=dt;score();if(S.clock<=0||S.miss>=maxMiss)A.lose();},
    revive(){S.miss=Math.max(0,maxMiss-2);S.clock=Math.max(15,S.clock);S.wait=0;next();score();},
-   down(x,y){if(S.wait>0||S.wins>=target||S.miss>=maxMiss)return;layout().rects.find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h)?.b.fn();},
+   busy(){return S.roundResult!==null&&S.wins<target;},
+   down(x,y){if(S.roundResult!==null||S.wins>=target||S.miss>=maxMiss)return;layout().rects.find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h)?.b.fn();},
    draw(){const g=A.g,L=layout(),a=L.a;g.save();
      rect(A,a.x,a.y,a.w,a.h,18,grad(g,a.x,a.y,a.x+a.w,a.y+a.h,'rgba(29,51,75,.94)','rgba(10,23,39,.97)'),'#779bb36e');
      // 一次只顯示當前任務，主控制按鈕集中在下方。
@@ -142,11 +163,6 @@ function table(A,{star,ease},mode){
        rect(A,q.x,q.y,q.w,q.h,12,grad(g,q.x,q.y,q.x,q.y+q.h,'#304d68','#172e47'),'#83adcd9e');
        badge(A,q.x+q.w/2,q.y+q.h*.39,icon,c.kind,c.value);
        text(g,c.label,q.x+q.w/2,q.y+q.h-13,16,ink,800,q.w-6);
-     }
-     if(S.reveal){const c=S.roundResult>0?gold:S.roundResult<0?'#ffb5a8':ice,txt=T(S.roundResult>0?'tavernWin':S.roundResult<0?'tavernLoss':'tavernTie');
-       rect(A,a.x+10,L.top,a.w-20,Math.min(86,a.y+a.h-L.top-10),13,'#142b44',c);
-       text(g,txt,a.x+a.w/2,L.top+23,21,c,900,a.w-24);
-       if(mode==='liar'||mode==='fist')text(g,T('tavernTotal',{n:S.actual}),a.x+a.w/2,L.top+49,16,ink,700);
      }
      g.restore();
    }
