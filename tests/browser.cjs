@@ -77,6 +77,10 @@ if(out)fs.mkdirSync(out,{recursive:true});
       await page.locator('#battle .quit').click();
       await page.waitForFunction(()=>__game.G.state==='play');
    }
+   if(viewport.width===390){
+    await page.goto('http://127.0.0.1:8876/?play&at=elephant&yaw=1.8',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.__game?.G.state==='play',null,{timeout:60000});await page.waitForTimeout(900);await snap('05-tavern-neighborhood-390x844');
+   }
    assert.deepEqual(errors,[]);
    console.log('PASS default entry, pickup, four tavern game canvases and leave',viewport);
    await page.close();
