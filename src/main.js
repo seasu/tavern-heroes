@@ -467,7 +467,7 @@ function openItem(it) {
   itemPg.querySelector('.fx small').textContent = tk ? t(used ? 'tokenUsedAt' : 'tokenShopNote', { time: used }) : t('auto_' + it.type);
   itemPg.querySelector('.hero').classList.toggle('used', !!used);
   itemPg.querySelector('.hero').insertAdjacentHTML('beforeend', used ? `<i class="usedmk">${t('tokenUsedMk')}</i>` : '');
-  const go = itemPg.querySelector('.redeemgo'); go.hidden = !tk || !!used;
+  const go = itemPg.querySelector('.redeemgo'); go.hidden = true; // 未有合作店家，僅虛擬收藏品。
   itemPg.hidden = false; itemPg.scrollTop = 0;
 }
 // ---------- 商圈信物：打贏濁淵掉落（只在現世修行），出示給合作店家兌換一次 ----------

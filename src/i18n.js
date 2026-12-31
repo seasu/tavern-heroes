@@ -1763,6 +1763,66 @@ Object.assign(S, {
     "實地：{place}",
     "Real world: {place}",
     "現地：{place}"
+  ],
+  "type_token": [
+    "巡遊紀念章",
+    "Tour souvenir",
+    "巡りの記念品"
+  ],
+  "itemStage0": [
+    "最終挑戰・巡遊紀念章",
+    "Final challenge · Tour souvenir",
+    "最終戦・記念品"
+  ],
+  "itemStage1": [
+    "第一階・初訪酒館",
+    "Stage 1 · First taverns",
+    "第1段階・初めての酒場"
+  ],
+  "tokenShop": [
+    "虛擬紀念章",
+    "Virtual souvenir",
+    "仮想の記念品"
+  ],
+  "tokenShopNote": [
+    "遊戲內紀念物，無實體優惠或合作店家。",
+    "In-game souvenir only; no real-world offer or partner shop.",
+    "ゲーム内の記念品。実店舗の特典・提携なし。"
+  ],
+  "tokenOpen": [
+    "查看紀念章",
+    "View souvenir",
+    "記念品を見る"
+  ],
+  "herbTitle": [
+    "旅人備用補給",
+    "Traveler supplies",
+    "旅人の予備補給"
+  ],
+  "herbTip": [
+    "補給發揮作用，再拚一次！",
+    "Supplies helped. Try again!",
+    "補給が役立った。再挑戦！"
+  ],
+  "realmPower": [
+    "稱號：{realm}",
+    "Rank: {realm}",
+    "称号：{realm}"
+  ],
+  "tavernMaster": [
+    "酒仙",
+    "Tavern master",
+    "酒仙"
+  ],
+  "tavernWanderer": [
+    "酒鬼",
+    "Wandering challenger",
+    "酔客"
+  ],
+  "tavernFinal": [
+    "宗師",
+    "Grand master",
+    "宗匠"
   ]
 });
 const IDX = { zh: 0, en: 1, ja: 2 }[lang];

@@ -56,14 +56,14 @@ function badge(A,x,y,s,kind,value,col=gold){
 }
 
 function table(A,{star,ease},mode){
- const T=(k,v={})=>A.t(k,v), target=Math.max(3,3+star), maxMiss=5+ease;
+ const T=(k,v={})=>A.t(k==='tavernNPC'&&A.node ? (A.node().wild?'tavernWanderer':A.node().boss?'tavernFinal':'tavernMaster') : k,v), target=Math.max(3,3+star), maxMiss=5+ease;
  const S={wins:0,miss:0,wait:0,clock:100+ease*20,phase:'',buttons:[],n:1,hand:null,npcHand:null,guess:null,npcGuess:null,playerMove:null,npcMove:null,npcNum:0,reveal:false,roundResult:null,actual:null};
  let own=[],opp=[],bid=null;
  const btn=(label,kind,value,fn)=>({label,kind,value,fn});
  const score=()=>A.info(T('tavernScore',{w:S.wins,target,m:S.miss,max:maxMiss,s:Math.ceil(S.clock)}));
  function result(r){
    S.roundResult=r;S.reveal=true;
-   if(r>0){S.wins++;A.add(100/target,true);A.sfx.hit(S.wins);const l=A.lay;A.shoot(l.gx,l.gy,'#f3cf8b');A.buzz();}
+   if(r>0){S.wins++;A.add(100/target,true);A.sfx.hit(S.wins);A.buzz();}
    else if(r<0)A.hurt(),S.miss++;
    score();
    const title=T(r>0?'tavernWin':r<0?'tavernLoss':'tavernTie');
@@ -75,7 +75,7 @@ function table(A,{star,ease},mode){
    A.roundResult(title,lines.join('\n'),T('tavernContinue'),()=>{
      if(S.miss>=maxMiss){A.lose();return;}
      if(S.wins<target)next();
-   });
+   },{won:r>0});
  }
  const guesses=n=>Array.from({length:6},(_,i)=>n+i).filter(n=>n!==5);
  function next(){

@@ -57,9 +57,14 @@ if(out)fs.mkdirSync(out,{recursive:true});
          let x,y,aw,ah;if(wide){const lw=Math.max(170,Math.min(w*.36,320));aw=Math.min(w-lw-16,560);x=lw+(w-lw-aw)/2;y=56;ah=h-68;}
          else{const eh=Math.max(120,Math.min(240,h*.26));aw=Math.min(w,460)-32;x=(w-aw)/2;y=56+eh;ah=h-56-eh-76;}
          const bh=Math.max(46,Math.min(82,(ah-175-16)/2)),bw=(aw-20-16)/3;
-         return {x:x+10+bw/2,y:y+ah-10-2*bh-8+bh/2};
+         return {x:x+10+bw/2,dx:bw+8,y:y+ah-10-2*bh-8+bh/2};
        });
-       await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);
+       await page.evaluate(()=>{window.__oldRandom=Math.random;Math.random=()=>0.0001;});
+       await page.mouse.click(coords.x+coords.dx,coords.y);await page.mouse.click(coords.x,coords.y);
+       await page.waitForFunction(()=>__battle.drinking());assert.ok(await page.evaluate(()=>__battle.pur()>0));
+       await page.evaluate(()=>{Math.random=window.__oldRandom;delete window.__oldRandom;});
+       await page.waitForTimeout(470);
+       await snap('01a-opponent-sips-390x844');
        const result=page.locator('#battle .msg.round.show');
        await result.waitFor({state:'visible'});assert.equal(await result.locator('button').textContent(),'繼續');assert.match(await result.locator('p').textContent(),/合計/);
        await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');
