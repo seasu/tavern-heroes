@@ -29,6 +29,18 @@ export const CH = [
     epi: ['這本書，沒有最後一頁。', 'This book has no last page.', 'この本に、最後のページはない。'],
     text: ["每一位走出去的修行者，都在為它寫下新的一行。\n世界才剛開始。\n走出去，遇見你的機緣。", "Every practitioner who steps outside writes a new line in it.\nThe world has only just begun.\nGo out and meet your encounters.", "外へ歩き出す修行者が、ひとりずつ新しい一行を書き加えていく。\n世界は、まだはじまったばかり。\n外へ出て、あなたの縁に出会おう。"] },
 ];
+
+// 此獨立作品的巡遊指南：不沿用洋流原典設定；保留章節槽、歷史素材及外框。
+for (const [i,c] of CH.entries()) Object.assign(c,i===0 ? {
+  no:['巡遊篇','Tour','巡り編'],name:['台北酒館','Taipei taverns','台北の酒場'],sub:['台北街頭探索','Explore Taipei','台北散策'],
+  epi:['每間酒館都是一次新挑戰。','Every tavern is a new challenge.','酒場ごとに新しい挑戦が待つ。'],
+  text:['探索街區、收集虛擬酒壺，與酒館中的虛擬對手切磋。完成四間、七間及三間進階酒館後，返回起點迎接最終挑戰。無須實際飲酒。','Explore streets, collect virtual jugs and challenge fictional opponents. Complete four, seven and three advanced taverns, then return to the start for the final challenge. No actual drinking required.','街を探索して仮想の酒壺を集め、仮想の相手に挑戦。四店、七店、上級三店をクリアし出発点で最終戦へ。実際の飲酒は不要。']
+} : {
+  no:['未開放','Coming later','未開放'],name:['未來巡遊地 '+i,'Future tour '+i,'今後の巡り先 '+i],sub:['規劃中','Planned','計画中'],
+  epi:['新的旅程尚待開放。','This tour is not open yet.','この巡り先はまだ未開放。'],
+  text:['目前先完成台北酒館之旅，後續地圖尚未開放。','Enjoy the Taipei tavern tour for now. Further maps are not open.','まず台北の酒場巡りを楽しもう。新しい地図はまだ未開放。']
+});
+
 const L = { zh: 0, en: 1, ja: 2 }[lang] ?? 0;
 
 const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
@@ -93,8 +105,8 @@ export function openRealms({ realms, need, now, geo }) {
   openBook(cover(t('realmKicker'), t('realmTitle'), t('realmIntro'), t('realmSwipe'))
     + realms.map((name, i) => `<section class="ch realm">${emblem(i, i === now)}
       <small>${t('realmNo', { n: i + 1 })}${i === now ? `<em>${t('loreHere')}</em>` : ''}</small><h2>${name}</h2>
-      <blockquote>${L === 1 ? `“${RQ[i].q[L]}”` : `「${RQ[i].q[L]}」`}</blockquote><p>${RQ[i].text[L]}</p>
-      <ul class="facts"><li><small>${t('realmPurify')}</small><b>${i ? `+${i * 20}%` : t('realmBase')}</b></li><li><small>${t('realmNeed')}</small><b>${i ? t(geo ? 'realmNeedGeo' : 'realmNeedIsland', { n: need[i - 1] }) : t('realmStart')}</b></li></ul></section>`).join(''));
+      <p>${[["初次踏進台北，開始自己的酒館巡遊。","Your tavern tour begins in Taipei.","台北で酒場巡りを始める。"],["走過幾條街，熟悉附近酒館的位置。","Learn your way around local taverns.","街を歩いて近くの酒場に詳しくなる。"],["累積巡訪歷練，取得進階酒館挑戰資格。","Gain tour experience and qualify for advanced tavern challenges.","巡りの経験を積んで上級酒場に挑戦できる。"],["踏遍更多街區，繼續收集酒館成就。","Explore more districts and collect tavern achievements.","さらに街を巡って酒場の実績を集める。"],["巡訪歷練達到最高階，繼續挑戰各式酒桌遊戲。","Reach the top tour rank and keep playing table games.","巡りの経験が最高ランクに到達。テーブルゲームを楽しもう。"]][i][L]}</p>
+      <ul class="facts"><li><small>${t('realmPurify')}</small><b>${i + 1}/5</b></li><li><small>${t('realmNeed')}</small><b>${i ? t(geo ? 'realmNeedGeo' : 'realmNeedIsland', { n: need[i - 1] }) : t('realmStart')}</b></li></ul></section>`).join(''));
   if (now > 0) setTimeout(() => go(now + 1), 350);
 }
 
@@ -170,6 +182,21 @@ const CAST = [
     epi: ['四獸的影子被吞進同一個深淵。', 'Four beasts\' shadows, swallowed into one abyss.', '四獣の影が、ひとつの深淵に飲みこまれた。'],
     text: ['濁流把四獸的影子揉成一頭巨獸，擋在台北靈門前。\n四關連戰要一次打完，輸了會被吸光所有靈光。', 'The Murk kneaded the four beasts\' shadows into one giant that blocks the Taipei Spirit Gate.\nClear four rounds in one go, or lose all your spirit light.', '濁流が四獣の影をこねた巨獣。台北霊門の前に立ちはだかる。\n四連戦を一度で勝ち抜け。負ければ霊光をすべて失う。'] },
 ];
+
+const castNameKey = id=>id==='dragon'?'city':id==='turtle'?'sea':id==='bear'?'peak':id.replace(/^cat-/,'');
+for (const c of CAST) {
+  // 舊角色設定板帶有原世界觀字樣；先保留圖像資產但不顯示該按鈕。
+  delete c.board;
+  if (c.id==='liu'||c.id==='xi') {
+    const lead=c.id==='liu';
+    Object.assign(c,{name:lead?['旅人','Traveler','旅人']:['阿汐','A-Xi','アシー'],kick:lead?['主角','Protagonist','主人公']:['夥伴','Companion','仲間'],sub:lead?['酒館巡訪者','Tavern traveler','酒場の旅人']:['引路夥伴','Tour guide','案内役'],epi:['走遍台北，切磋酒桌技藝。','Explore Taipei and master table games.','台北を巡り、酒場ゲームを楽しもう。'],text:lead?['在虛擬台北探索與收集酒壺，依序挑戰酒館。','Explore virtual Taipei, collect jugs and challenge taverns.','仮想台北を探索して酒壺を集め、酒場に挑戦。']:['協助旅人尋找下一處酒館。','Helps travelers find the next tavern.','次の酒場へ旅人を案内する。']});
+  } else {
+    const boss=c.id==='boss', key='beast_'+castNameKey(c.id), name=t(key);
+    const role=boss?['最終對手','Final opponent','最終対戦相手']:['酒仙','Tavern master','酒仙'];
+    Object.assign(c,{name:[name,name,name],kick:role,sub:role,epi:['酒桌切磋，點到為止。','A friendly table-game challenge.','気軽なテーブルゲーム対戦。'],text:boss?['四關酒桌遊戲連戰，勝出即可通過最終挑戰。','Clear all four table games in a row to win the finale.','四つの酒場ゲームに連続勝利して最終戦クリア。']:['虛擬酒館的對手，與旅人切磋台灣拳、三六九、大話骰或猜拳。','A fictional tavern opponent who plays finger guessing, 369, Liar’s Dice or rock-paper-scissors.','台湾拳、369、ライアーズダイス、じゃんけんで対戦する仮想酒場の相手。']});
+  }
+}
+
 const box = document.createElement('div');
 box.id = 'boardView'; box.hidden = true;
 box.innerHTML = `<button class="ico x" aria-label="close">${X}<path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="scroll"><img alt=""></div><p></p>`;

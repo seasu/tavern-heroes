@@ -7,6 +7,7 @@ import { initAudio, unlockAudio, sfx, setMuted, muted, setSpirit } from './audio
 import { REAL, geo, meters, offset, dirName, saveSpot } from './geo.js';
 import { TALES } from './stories.js';
 import { VENUES, applyVenue, venueText, GEO_READY } from './venues.js';
+import { venueCover, venueGallery } from './venue-gallery.js';
 import { t, lang, localize, applyStatic, DIRS } from './i18n.js';
 import { roar } from './roar.js';
 import { ascend } from './ascend.js';
@@ -324,7 +325,7 @@ function renderStamps() {
   const GLY = ['<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>', '<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/>'];
   const COL = ['#ffcf5a', '#7fe8ff'];
   $('#stampList').innerHTML = groups.map(([h, list], gi) => `<li class="chd" style="--c:${COL[gi]}"><i class="gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLY[gi]}</svg></i><span><b>${h}</b></span><em>${list.filter(x => stamps[x.id]).length}/${list.length}</em></li>`
-    + list.map(x => `<li data-id="${x.id}"><button class="${stamps[x.id] ? 'on' : 'lock'}" type="button"><span class="ic photo" style="--ph:url(img/stamps/${x.id}.jpg)"></span><b>${x.name}</b><small>${stamps[x.id] || (x.sub || '').split(/・| · /).slice(1).join('・')}</small></button></li>`).join('')).join('');
+    + list.map(x => `<li data-id="${x.id}"><button class="${stamps[x.id] ? 'on' : 'lock'}" type="button"><span class="ic photo" style="--ph:url('${venueCover(VENUES[x.id])}')"></span><b>${x.name}</b><small>${stamps[x.id] || (x.sub || '').split(/・| · /).slice(1).join('・')}</small></button></li>`).join('')).join('');
 }
 $('#stampBtn').addEventListener('click', () => { renderStamps(); stampEl.hidden = false; });
 stampEl.addEventListener('click', e => {
@@ -914,7 +915,7 @@ const names = S1.map(v=>v.name).join(t('list'));
 const finaleNames = S2.map(v=>v.name).join(t('list'));
 const LINES = {
  zh: ['歡迎來到酒國英豪。我是阿汐，今天一起探索台北的虛擬酒館。',
- '沿著街道移動，尋找發光的酒壺。使用感知可以找出附近的收集物。',
+ '沿著街道移動，尋找發光的酒壺。使用尋路可以找出附近的收集物。',
  '第一階請依序挑戰：'+names+'。',
  '完成四間後再解鎖七間酒館。第三階會出現三間進階酒館：'+finaleNames+'。',
  '沿途讀店家介紹、收集圖鑑，挑戰虛擬 NPC。這些遊戲不需要實際飲酒。',
@@ -925,7 +926,7 @@ const LINES = {
  'Read venue guides, collect entries and play fictional opponents. No actual drinking needed.',
  'Return to the starting tavern after the trials. Let’s go!'],
  ja: ['酒国英豪へようこそ。案内役のアシーと仮想台北の酒場を旅しよう。',
- '街を歩き、酒壺を拾おう。感知で近くの収集物がわかる。','まず順に挑戦：'+names+'。',
+ '街を歩き、酒壺を拾おう。道案内で近くの収集物がわかる。','まず順に挑戦：'+names+'。',
  '四店クリアで七店、次は上級三店：'+finaleNames+'。','店舗紹介を読んで図鑑を集め、仮想NPCと対戦。実際の飲酒は不要。',
  '全てクリアしたら出発の酒場へ。出発！']
 }[lang];
@@ -974,7 +975,7 @@ addEventListener('pointerdown', e => {
 }, true);
 
 function start(mode) {
-  if(mode==='geo'&&!GEO_READY){ toast('店家 GPS 座標仍待核實；請先用靈界走走試玩。'); return; }
+  if(mode==='geo'&&!GEO_READY){ toast('店家 GPS 座標仍待核實；請先用虛擬酒館之旅試玩。'); return; }
   initAudio();
   $('#title').classList.add('hide');
   G.state = 'intro'; G.geo = mode === 'geo'; $('#hud').classList.add('on'); document.body.classList.toggle('spiritmode', !G.geo);
@@ -990,7 +991,7 @@ function start(mode) {
   });
   try { if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); } catch { }
 }
-if(!GEO_READY) $('#title .start small').textContent='店家 GPS 座標待核實；先試玩靈界走走';
+if(!GEO_READY) $('#title .start small').textContent='店家 GPS 座標待核實；先試玩虛擬酒館之旅';
 $('#title .start').addEventListener('click', () => start('geo'));
 $('#title .spirit').addEventListener('click', () => start('island'));
 // 版本號：頁面和程式各自的版本，不一致時兩個都列出來，方便判斷是不是快取到舊檔
@@ -1316,7 +1317,7 @@ let TT = null, CM = null;
 
 // 臺北旅遊網沒有的景點（外縣市、部分古蹟），照片改用 Wikimedia Commons
 
-const spotInfo = k => { const v=VENUES[k]||VENUES[REAL.find(r=>r.node===k)?.id]; return v?{name:v.name,url:v.source,images:[]}:null; };
+const spotInfo = k => venueGallery(VENUES[k]||VENUES[REAL.find(r=>r.node===k)?.id], lang);
 const clip = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+$/, '') + '…' : t;
 let spotData = null;
 function showCard(title, sub, text, em, key, open = false, action = null) {
@@ -1330,6 +1331,7 @@ function showCard(title, sub, text, em, key, open = false, action = null) {
   clearTimeout(showCard.t); showCard.t = setTimeout(() => c.classList.remove('show'), 12000);
 }
 const spotEl = $('#spot'), spotPh = spotEl.querySelector('.ph'), spotDots = spotEl.querySelector('.dots'), spotGo = spotEl.querySelector('.spotgo');
+const spotCoverNote=document.createElement('small'); spotCoverNote.className='cover-note'; spotCoverNote.style.cssText='display:none;color:#c5d5e3;font-size:14px;line-height:1.5;margin-top:6px'; spotPh.after(spotCoverNote);
 function openSpot() {
   if (!spotData) return;
   const { title, sub, text, em, d } = spotData;
@@ -1339,11 +1341,17 @@ function openSpot() {
   const intro = lang === 'zh' ? d?.introduction : d?.i18n?.[lang]?.introduction;
   spotEl.querySelector('p').textContent = intro ? intro.replace(/\r/g, '').replace(/\n\s*\n+/g, '\n\n').trim() : text;
   const imgs = d?.images || [];
-  spotPh.replaceChildren(...imgs.map(im => { const i = document.createElement('img'); i.src = im.file; i.alt = im.subject || d.name; i.onerror = () => i.remove(); return i; }));
+  spotCoverNote.textContent=d?.src==='venue'?d.copy.illustration:''; spotCoverNote.style.display=spotCoverNote.textContent?'block':'none';
+  spotPh.replaceChildren(...imgs.map(im => { const i = document.createElement('img'); i.src = im.file; i.alt = im.subject || d.name; if(d?.src==='venue'){i.style.objectFit='contain';i.style.height='min(36dvh, 300px)';} i.onerror = () => i.remove(); return i; }));
   spotDots.innerHTML = imgs.length > 1 ? imgs.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('') : '';
   spotPh.scrollLeft = 0;
   const cr = spotEl.querySelector('.cr'); cr.replaceChildren();
-  if (d?.src === 'commons') {
+  cr.style.fontSize=d?.src==='venue'?'16px':''; cr.style.lineHeight=d?.src==='venue'?'1.7':'';
+  if(d?.src==='venue'){
+    const link=(url,label)=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;return a;};
+    cr.append(link(d.maps,d.copy.maps),document.createElement('br'),link(d.url,d.copy.venue));
+    if(d.geoSource)cr.append(document.createElement('br'),link(d.geoSource,d.copy.coordinates));
+  } else if (d?.src === 'commons') {
     cr.append(t('photoPre'));
     const seen = new Set();
     imgs.forEach(im => { const label = [/^No machine-readable/i.test(im.author || '') ? '' : im.author, im.license].filter(Boolean).join('・') || 'Wikimedia Commons'; if (seen.has(label)) return;

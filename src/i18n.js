@@ -1115,6 +1115,656 @@ Object.assign(S, {
     "街角の相手・{beast}"
   ]
 });
+// 酒館稱號與巡遊文案，沿用既有資料欄位與存檔識別。
+Object.assign(S, {
+  "tavernContinue": [
+    "繼續",
+    "Continue",
+    "続ける"
+  ],
+  "traveler": [
+    "酒館旅人",
+    "Tavern traveler",
+    "酒場の旅人"
+  ],
+  "realms": [
+    [
+      "初出酒客",
+      "酒館常客",
+      "酒桌好手",
+      "名動酒館",
+      "酒國英豪"
+    ],
+    [
+      "Newcomer",
+      "Regular",
+      "Table Ace",
+      "Tavern Champion",
+      "Tavern Hero"
+    ],
+    [
+      "新人",
+      "常連客",
+      "酒場の腕利き",
+      "酒場の名手",
+      "酒国英豪"
+    ]
+  ],
+  "realmBtn": [
+    "稱號說明",
+    "About ranks",
+    "称号について"
+  ],
+  "realmKicker": [
+    "巡訪歷練",
+    "Tour experience",
+    "巡りの経験"
+  ],
+  "realmTitle": [
+    "酒館稱號",
+    "Tavern ranks",
+    "酒場の称号"
+  ],
+  "realmIntro": [
+    "走訪城市累積歷練，滿了之後於下一處相遇升階。進階酒館需要指定稱號。",
+    "Walk to gain experience; reach the next encounter to rank up. Advanced taverns require a minimum rank.",
+    "街を歩いて経験を積み、次の出会いで昇格。上級酒場には指定の称号が必要。"
+  ],
+  "realmSwipe": [
+    "往左滑，看五個稱號",
+    "Swipe left for five ranks",
+    "左へスワイプして五つの称号を見る"
+  ],
+  "realmNo": [
+    "第 {n} 階稱號",
+    "Rank {n}",
+    "第{n}段階"
+  ],
+  "realmPurify": [
+    "稱號等級",
+    "Rank",
+    "称号ランク"
+  ],
+  "realmBase": [
+    "起始",
+    "Starting rank",
+    "初期称号"
+  ],
+  "realmNeed": [
+    "升階條件",
+    "Promotion requirement",
+    "昇格条件"
+  ],
+  "realmStartHint": [
+    "開始實地走訪即達成",
+    "Earned by starting the real-world tour",
+    "現地巡り開始で獲得"
+  ],
+  "ascendTop": [
+    "歷練達標",
+    "Experience complete",
+    "経験達成"
+  ],
+  "ascendTitle": [
+    "稱號升階",
+    "Rank up",
+    "称号昇格"
+  ],
+  "ascendRealm": [
+    "獲得稱號：{realm}",
+    "New rank: {realm}",
+    "新称号：{realm}"
+  ],
+  "xiuFull": [
+    "歷練已滿！到下一處相遇即可升階",
+    "Experience full! Rank up at the next encounter",
+    "経験達成！次の出会いで昇格"
+  ],
+  "xiuLeftGeo": [
+    "巡訪歷練：再走 {n} 公尺可升至{next}",
+    "Tour experience: walk {n} m more toward {next}",
+    "巡りの経験：あと{n} mで{next}へ"
+  ],
+  "xiuLeftIsland": [
+    "巡訪歷練：再走 {n} 步可升至{next}",
+    "Tour experience: {n} more steps toward {next}",
+    "巡りの経験：あと{n}歩で{next}へ"
+  ],
+  "xiuReady": [
+    "歷練已滿，下一處相遇即可升階",
+    "Experience full; rank up at the next encounter",
+    "経験達成、次の出会いで昇格"
+  ],
+  "xiuMax": [
+    "巡訪歷練：已達最高稱號{realm}",
+    "Tour experience: highest rank {realm}",
+    "巡りの経験：最高称号{realm}"
+  ],
+  "xiuTitle": [
+    "巡訪歷練",
+    "Tour experience",
+    "巡りの経験"
+  ],
+  "xiuIntro": [
+    "探索城市累積歷練，達標後在下一處相遇升階；進階酒館需要指定稱號。",
+    "Explore to gain experience, then rank up at the next encounter; advanced taverns require a minimum rank.",
+    "探索で経験を積み、次の出会いで昇格。上級酒場には指定称号が必要。"
+  ],
+  "statsWalk": [
+    "稱號 {realm}　走了 {d}",
+    "Rank {realm} · walked {d}",
+    "称号 {realm}・歩いた距離 {d}"
+  ],
+  "needRealm": [
+    "{name}需要稱號{realm}以上。再探索一段路吧（目前：{now}）",
+    "{name} requires rank {realm} or higher. Explore more (current: {now}).",
+    "{name}には{realm}以上が必要。さらに探索しよう（現在：{now}）"
+  ],
+  "needRealmShort": [
+    "需稱號{realm}・目前{now}",
+    "Requires {realm} · current {now}",
+    "必要称号{realm}・現在{now}"
+  ],
+  "train2": [
+    "巡訪升至{realm}",
+    "Explore to reach {realm}",
+    "探索して{realm}へ"
+  ],
+  "wake2": [
+    "挑戰三間進階酒館",
+    "Challenge three advanced taverns",
+    "上級三店に挑戦"
+  ],
+  "goS1": [
+    "<b>走路累積歷練</b>探索城市、提升稱號。",
+    "<b>Walk to gain experience</b> Explore the city and earn ranks.",
+    "<b>歩いて経験を積む</b>街を探索して称号を獲得。"
+  ],
+  "achRealms": [
+    "酒館稱號",
+    "Tavern ranks",
+    "酒場の称号"
+  ],
+  "loseWalk": [
+    "也可以先探索其他酒館，熟悉玩法再來挑戰。",
+    "Explore other taverns and practise before trying again.",
+    "他の酒場を巡って練習してから再挑戦しよう。"
+  ],
+  "fullHungry": [
+    "肚子餓了・歷練累積較慢",
+    "Hungry · slower experience gain",
+    "空腹・経験がたまりにくい"
+  ],
+  "hungryToast": [
+    "肚子餓了：歷練累積較慢。到有吃的地方讀完介紹，就能吃東西。",
+    "Hungry: experience grows more slowly. Read a venue guide with food to eat.",
+    "空腹：経験がたまりにくい。料理のある店舗紹介を読んで食事しよう。"
+  ],
+  "hungryNote": [
+    "肚子餓了",
+    "Hungry",
+    "空腹"
+  ],
+  "sense": [
+    "尋路",
+    "Find route",
+    "道案内"
+  ],
+  "radar": [
+    "實地",
+    "Real world",
+    "現地"
+  ],
+  "radarTitle": [
+    "店家雷達",
+    "Venue radar",
+    "店舗レーダー"
+  ],
+  "radarLabel": [
+    "實地雷達",
+    "Real-world radar",
+    "現地レーダー"
+  ],
+  "radarNudge": [
+    "點這裡，打開店家雷達",
+    "Tap for venue radar",
+    "タップして店舗レーダーへ"
+  ],
+  "senseToast": [
+    "尋路：{name} 在你{rel}，{n} 步",
+    "Route: {name} is {rel}, {n} steps",
+    "道案内：{name}は{rel}、{n}歩"
+  ],
+  "enter": [
+    "進入酒館",
+    "Enter tavern",
+    "酒場に入る"
+  ],
+  "taleReal": [
+    "酒仙{cat}在實地的{name}，先造訪一次，之後可在虛擬地圖挑戰。",
+    "Visit {name} in person once to unlock the tavern master {cat} on the virtual map.",
+    "現地の{name}を一度訪れると仮想マップで酒仙{cat}に挑戦できます。"
+  ],
+  "gateReal": [
+    "先造訪實地店家{place}一次，之後可在虛擬地圖挑戰{name}。",
+    "Visit {place} in person once to unlock {name} on the virtual map.",
+    "現地の{place}を一度訪れると仮想マップで{name}に挑戦できます。"
+  ],
+  "gateOpened": [
+    "{seal}・{name}通關",
+    "{seal} · {name} cleared",
+    "{seal}・{name}クリア"
+  ],
+  "cardEm": [
+    "酒館挑戰 {n}/4・{virtue}",
+    "Tavern challenges {n}/4 · {virtue}",
+    "酒場の挑戦 {n}/4・{virtue}"
+  ],
+  "cardEm2": [
+    "進階酒館 {n}/3・{virtue}",
+    "Advanced taverns {n}/3 · {virtue}",
+    "上級酒場 {n}/3・{virtue}"
+  ],
+  "nextSeal": [
+    "下一關：{name}（{where}）",
+    "Next challenge: {name} ({where})",
+    "次の戦い：{name}（{where}）"
+  ],
+  "canOpen": [
+    "可以挑戰了",
+    "Ready to challenge",
+    "挑戦可能"
+  ],
+  "opened": [
+    "{name}・已通關",
+    "{name} · cleared",
+    "{name}・クリア"
+  ],
+  "bound": [
+    "已造訪",
+    "Visited",
+    "訪問済み"
+  ],
+  "rOther": [
+    "其他酒館",
+    "Other taverns",
+    "その他の酒場"
+  ],
+  "chanceBonus": [
+    "酒館奇遇・酒壺 +2（{n} 處）",
+    "Tavern encounter · +2 jugs ({n} places)",
+    "酒場の出会い・酒壺+2（{n}か所）"
+  ],
+  "encSensed": [
+    "附近酒館：{name}",
+    "Nearby tavern: {name}",
+    "近くの酒場：{name}"
+  ],
+  "readLockItem": [
+    "讀完可領 {n} 個酒壺與「{item}」",
+    "Read to earn {n} jugs and {item}",
+    "最後まで読むと酒壺{n}個と「{item}」"
+  ],
+  "readTakeItem": [
+    "領取酒壺和「{item}」",
+    "Collect jugs and {item}",
+    "酒壺と「{item}」を受け取る"
+  ],
+  "stage2Open": [
+    "第三階開啟：三間進階酒館（需{realm}）",
+    "Stage 3 unlocked: three advanced taverns (requires {realm})",
+    "第3段階：上級三店（{realm}が必要）"
+  ],
+  "resonance": [
+    "四間酒館全勝",
+    "Four taverns cleared",
+    "四つの酒場クリア"
+  ],
+  "resSub": [
+    "完成首輪酒館挑戰，繼續探索台北！",
+    "First tavern tour cleared. Keep exploring Taipei!",
+    "最初の酒場巡りクリア。台北を探索し続けよう！"
+  ],
+  "flowsUnite": [
+    "進階酒館全勝",
+    "Advanced taverns cleared",
+    "上級酒場クリア"
+  ],
+  "flowsSub": [
+    "三間進階酒館全勝，回起點迎接最終挑戰。",
+    "Advanced taverns cleared. Return to the starting tavern for the finale.",
+    "上級三店クリア。出発の酒場で最終戦へ。"
+  ],
+  "gateOpen": [
+    "最終挑戰已開啟",
+    "Final challenge unlocked",
+    "最終戦が解放"
+  ],
+  "xiGeo": [
+    "阿汐：「回到起點酒館，迎接最終挑戰吧！」",
+    "A-Xi: \"Return to the starting tavern for the final challenge!\"",
+    "アシー：「出発の酒場で最終戦に挑もう！」"
+  ],
+  "xiIsland": [
+    "阿汐：「我在起點酒館等你！」",
+    "A-Xi: \"I’ll meet you at the starting tavern!\"",
+    "アシー：「出発の酒場で待っているよ！」"
+  ],
+  "venueSensed": [
+    "起點酒館就在附近",
+    "The starting tavern is nearby",
+    "出発の酒場が近くにある"
+  ],
+  "venueStart": [
+    "你在起點酒館",
+    "You are at the starting tavern",
+    "出発の酒場に到着"
+  ],
+  "openGateBtn": [
+    "進入最終挑戰",
+    "Enter final challenge",
+    "最終戦へ"
+  ],
+  "venueOpen": [
+    [
+      "酒館挑戰完成，最終挑戰就在眼前。",
+      "準備好了就開始吧。"
+    ],
+    [
+      "Tavern challenges complete. The finale awaits.",
+      "Start when you’re ready."
+    ],
+    [
+      "酒場の挑戦完了。最終戦が待つ。",
+      "準備ができたら始めよう。"
+    ]
+  ],
+  "venueWait": [
+    "正在結算挑戰，稍等一下。",
+    "Finalizing your challenge. One moment.",
+    "挑戦の結果を集計中。少し待って。"
+  ],
+  "venueLeft": [
+    "還有 {n} 間未通關：{list}。",
+    "{n} taverns remaining: {list}.",
+    "残り{n}店：{list}。"
+  ],
+  "venueNext": [
+    "下一關是{name}，請依序挑戰。",
+    "Next: {name}. Challenge in order.",
+    "次は{name}。順番に挑戦しよう。"
+  ],
+  "venueGo": [
+    "打開實地雷達，沿人行道走過去吧。",
+    "Open the real-world radar and follow the sidewalk.",
+    "現地レーダーを開いて歩道を進もう。"
+  ],
+  "talesAll": [
+    "七間酒館都通關了！",
+    "Seven taverns cleared!",
+    "七つの酒場クリア！"
+  ],
+  "talesAllTitle": [
+    "七間酒館全勝",
+    "Seven taverns cleared",
+    "七つの酒場クリア"
+  ],
+  "talesAllSub": [
+    "七間挑戰完成，三間進階酒館開啟。",
+    "Seven challenges complete; three advanced taverns unlock.",
+    "七戦クリア、上級三店が解放。"
+  ],
+  "taleLeft": [
+    "還有 {n} 間酒館：{list}。",
+    "{n} taverns left: {list}.",
+    "残り{n}店：{list}。"
+  ],
+  "taleHere": [
+    "{name}就在這裡",
+    "{name} is here",
+    "{name}に到着"
+  ],
+  "taleRead": [
+    "閱讀店家介紹",
+    "Read venue guide",
+    "店舗紹介を見る"
+  ],
+  "taleLater": [
+    "你到了{name}，先完成首輪四間酒館才能挑戰。",
+    "You reached {name}. Complete the first four taverns before challenging it.",
+    "{name}に到着。最初の四店をクリアしてから挑戦しよう。"
+  ],
+  "lockedTale": [
+    "到{area}一帶造訪，即可解鎖店家介紹。",
+    "Visit {area} to unlock the venue guide.",
+    "{area}を訪れて店舗紹介を解放。"
+  ],
+  "achHintGate": [
+    "通過{name}挑戰",
+    "Clear {name}",
+    "{name}をクリア"
+  ],
+  "achHintFour": [
+    "通過四間酒館",
+    "Clear four taverns",
+    "四店クリア"
+  ],
+  "achHintFlows": [
+    "通過三間進階酒館",
+    "Clear three advanced taverns",
+    "上級三店クリア"
+  ],
+  "achBoss": [
+    "酒桌宗師挑戰成功",
+    "Tavern Master defeated",
+    "酒場の達人に勝利"
+  ],
+  "achHintBoss": [
+    "回到起點酒館通過最終挑戰",
+    "Clear the finale at the starting tavern",
+    "出発の酒場で最終戦クリア"
+  ],
+  "rwFinal": [
+    "最終挑戰已完成",
+    "Final challenge complete",
+    "最終戦クリア"
+  ],
+  "rwTokenSpirit": [
+    "實地走訪才可收藏紀念章",
+    "Souvenirs are recorded on real-world tours only",
+    "記念品は現地巡りのみ記録"
+  ],
+  "rwToken": [
+    "酒館紀念章（收藏）",
+    "Tavern souvenir (collection)",
+    "酒場の記念品（コレクション）"
+  ],
+  "tokenHint": [
+    "實地走訪通過最終挑戰後獲得",
+    "Earn by clearing the real-world finale",
+    "現地ツアーの最終戦クリアで入手"
+  ],
+  "tokenWhere": [
+    "實地走訪通過最終挑戰",
+    "Clear the real-world finale",
+    "現地巡りの最終戦をクリア"
+  ],
+  "tokenDrop": [
+    "獲得「{item}」！到物品收藏看看",
+    "You earned {item}! See your collection.",
+    "「{item}」を獲得！コレクションを確認"
+  ],
+  "bossNeed": [
+    "最終挑戰需要 {n} 個酒壺（目前 {have}），先去收集吧。",
+    "Final challenge requires {n} jugs (have {have}). Collect more first.",
+    "最終戦には酒壺{n}個（現在{have}）が必要。先に集めよう。"
+  ],
+  "bossLoseTip": [
+    "酒壺已用完，重新收集後再來挑戰。",
+    "Your jugs are gone. Collect more and try again.",
+    "酒壺を使い切った。集め直して再挑戦。"
+  ],
+  "endTitle": [
+    "酒國英豪・台北之旅",
+    "Tavern Heroes · Taipei journey",
+    "酒国英豪・台北の旅"
+  ],
+  "endTag": [
+    "走出去，認識下間酒館。",
+    "Step out and discover the next tavern.",
+    "次の酒場を探しに出かけよう。"
+  ],
+  "endSoon": [
+    "台北之旅完成，下一站敬請期待。",
+    "Taipei tour complete. Stay tuned for the next destination.",
+    "台北巡り完了、次の目的地をお楽しみに。"
+  ],
+  "backVenue": [
+    "返回起點酒館",
+    "Return to starting tavern",
+    "出発の酒場へ"
+  ],
+  "islandGate": [
+    "城市中央的起點酒館",
+    "Starting tavern in the city centre",
+    "街の中央にある出発の酒場"
+  ],
+  "itemStage2": [
+    "第二階・七間酒館",
+    "Stage 2 · Seven taverns",
+    "第2段階・七つの酒場"
+  ],
+  "labSub": [
+    "用拿到的物品搭配旅人外觀",
+    "Customize your traveler with collected items",
+    "集めたアイテムで旅人を着せ替え"
+  ],
+  "wildName": [
+    "街頭酒鬼・{beast}",
+    "Street rascal · {beast}",
+    "街角の酔いどれ・{beast}"
+  ],
+  "wildNear": [
+    "街頭酒鬼靠近了：{beast}想找你切磋！",
+    "A street rascal approaches: {beast} wants a duel!",
+    "街角の酔いどれが近づく：{beast}が勝負を挑む！"
+  ],
+  "wildTitle": [
+    "{name}邀你切磋！",
+    "{name} challenges you!",
+    "{name}が勝負を挑んだ！"
+  ],
+  "wildWin": [
+    "贏下街頭挑戰，酒壺 +{n}",
+    "Street duel won · +{n} jugs",
+    "街角の勝負に勝利・酒壺+{n}"
+  ],
+  "wildLose": [
+    "街頭挑戰落敗，酒壺 −{n}",
+    "Street duel lost · −{n} jugs",
+    "街角の勝負に敗北・酒壺−{n}"
+  ],
+  "wildLose0": [
+    "街頭挑戰落敗，沒有酒壺可扣。",
+    "Street duel lost; no jugs to deduct.",
+    "街角の勝負に敗北。減らす酒壺はない。"
+  ],
+  "loreBtn": [
+    "巡遊指南",
+    "Tour guide",
+    "巡りのガイド"
+  ],
+  "loreTitle": [
+    "酒國英豪",
+    "Tavern Heroes",
+    "酒国英豪"
+  ],
+  "loreKicker": [
+    "巡遊指南",
+    "Tour guide",
+    "巡りのガイド"
+  ],
+  "loreIntro": [
+    "探索台北的酒館與酒桌遊戲。未來城市將逐步開放。",
+    "Explore Taipei’s taverns and table games. More cities will open in the future.",
+    "台北の酒場とテーブルゲームを探索。これから他の都市も開放予定。"
+  ],
+  "loreName": [
+    "酒國英豪・{name}",
+    "Tavern Heroes · {name}",
+    "酒国英豪・{name}"
+  ],
+  "loreSwipe": [
+    "往左滑，閱讀巡遊指南",
+    "Swipe left for the tour guide",
+    "左へスワイプしてガイドへ"
+  ],
+  "castIntro": [
+    "一起巡遊的夥伴與各酒館的虛擬酒仙。",
+    "Travel companions and fictional tavern masters.",
+    "旅の仲間と各酒場の仮想の酒仙。"
+  ],
+  "beast_elephant": [
+    "玉象",
+    "Jade Elephant",
+    "玉象"
+  ],
+  "beast_tiger": [
+    "赤虎",
+    "Crimson Tiger",
+    "赤虎"
+  ],
+  "beast_leopard": [
+    "金豹",
+    "Golden Leopard",
+    "金豹"
+  ],
+  "beast_lion": [
+    "紅獅",
+    "Red Lion",
+    "紅獅"
+  ],
+  "beast_city": [
+    "青龍",
+    "Azure Dragon",
+    "青龍"
+  ],
+  "beast_sea": [
+    "玄龜",
+    "Black Turtle",
+    "玄亀"
+  ],
+  "beast_peak": [
+    "山熊",
+    "Mountain Bear",
+    "山熊"
+  ],
+  "battleBeast": [
+    "與酒仙{beast}切磋",
+    "Challenge tavern master {beast}",
+    "酒仙{beast}と対戦"
+  ],
+  "rwBeast": [
+    "酒仙「{beast}」收進圖鑑",
+    "Tavern master {beast} recorded",
+    "酒仙「{beast}」を図鑑に登録"
+  ],
+  "gateHere": [
+    "酒仙挑戰：{name}",
+    "Tavern master challenge: {name}",
+    "酒仙チャレンジ：{name}"
+  ],
+  "how": [
+    "實地走訪使用定位，虛擬之旅可在家探索。<br>電腦：WASD 移動、空白鍵跳、E 尋路",
+    "Real visits use GPS; the virtual tour is playable from home.<br>PC: WASD to move, Space to jump, E for route.",
+    "現地巡りはGPSを使用。仮想巡りは自宅で遊べます。<br>PC：WASDで移動、Spaceでジャンプ、Eで道案内"
+  ],
+  "questGeo": [
+    "實地：{place}",
+    "Real world: {place}",
+    "現地：{place}"
+  ]
+});
 const IDX = { zh: 0, en: 1, ja: 2 }[lang];
 export function t(key, vars) {
   const e = S[key]; if (!e) return key;

@@ -33,6 +33,17 @@ if(out)fs.mkdirSync(out,{recursive:true});
    // Moving to a discovery can open the original info page. Reload to test the battle without bypassing that UI.
    await page.goto('http://127.0.0.1:8876/?play',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.__game?.G.state==='play',null,{timeout:60000});
+   const venue=await page.evaluate(()=>{const v=__game.REAL.find(r=>r.id==='huashan');__game.showCard(v.name,v.sub,v.text,'',v.id,true);return v.name;});
+   assert.equal(venue,'Twilight');
+   await page.locator('#spot:not([hidden])').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#spot .ph img')?.naturalWidth>0);
+   assert.match(await page.locator('#spot .cover-note').textContent(),/非店家實景/);
+   const links=await page.locator('#spot .cr a').evaluateAll(as=>as.map(a=>a.href));
+   assert.ok(links.some(l=>l.includes('google.com/maps/search')));assert.ok(links.some(l=>l.includes('qqtaro.com/venues/83')));assert.ok(links.some(l=>l.includes('data.gov.tw/dataset/155472')));
+   await snap('00c-venue-cover-390x844');
+   await page.locator('#spot .xbtn').click();
+   await page.locator('#spot').waitFor({state:'hidden'});
+   console.log('PASS correct venue cover and data provenance',viewport);
    for(const [index,name] of ['taiwan-fist','rhythm-369','liar-dice','rock-paper-scissors'].entries()){
       await page.evaluate(i=>__game.fight(__game.NODES[i],()=>{}),index);
       await page.locator('#battle .msg button').click();
@@ -50,7 +61,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
        });
        await page.mouse.click(coords.x,coords.y);await page.mouse.click(coords.x,coords.y);
        const result=page.locator('#battle .msg.round.show');
-       await result.waitFor({state:'visible'});assert.match(await result.locator('p').textContent(),/合計/);
+       await result.waitFor({state:'visible'});assert.equal(await result.locator('button').textContent(),'繼續');assert.match(await result.locator('p').textContent(),/合計/);
        await page.waitForTimeout(1800);assert.ok(await result.isVisible(),'round result must not dismiss itself');
        await snap('01b-fist-result-390x844');
        await result.locator('button').click();await result.waitFor({state:'hidden'});
