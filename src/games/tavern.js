@@ -15,7 +15,7 @@ function rect(A,x,y,w,h,r,fill,stroke){
  if(stroke){g.strokeStyle=stroke;g.lineWidth=1.2;g.stroke();}
 }
 function text(g,s,x,y,size=16,col=ink,weight=600,width=Infinity){
- g.font=`${weight} ${size}px system-ui, sans-serif`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';
+ g.font=`${weight} ${size}px "Noto Sans TC", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';
  if(Number.isFinite(width))g.fillText(String(s),x,y,width);else g.fillText(String(s),x,y);
 }
 function grad(g,x0,y0,x1,y1,c1,c2){const z=g.createLinearGradient(x0,y0,x1,y1);if(!z)return c1;z.addColorStop(0,c1);z.addColorStop(1,c2);return z;}
@@ -93,11 +93,12 @@ function table(A,{star,ease},mode){
  }
  function drawStage(L){
    const g=A.g,{x,y,w,h}=L.stage,C=x+w/2,Y=y+h/2,r=Math.min(w,h),fs=limit(r*.37,37,90);
-   rect(A,x,y,w,h,14,'#14293bbf','#688cad5e');
+   rect(A,x,y,w,h,14,grad(g,x,y,x+w,y+h,'#253c51','#112337'),'#688cad9e');
+   g.save();g.globalAlpha=.15;path(g,[[x+12,y+30],[x+w-12,y+30]],gold,1);path(g,[[x+12,y+h-28],[x+w-12,y+h-28]],gold,1);g.restore();
    const pulse=.85+.15*Math.sin(A.time*3);
    const face=(cx,symbol,which)=>{
      circle(g,cx,Y+2,Math.min(fs*.72,h*.36),'#12243b',which?ice:gold);
-     if(symbol==null)text(g,'?',cx,Y+1,Math.min(42,fs*.62),muted,900);
+     if(symbol==null){g.save();g.globalAlpha=0.32;hand(A,cx,Y+3,fs,0,which?ice:gold,which);g.restore();circle(g,cx+fs*.44,Y-fs*.39,14,'#102439',which?ice:gold);text(g,'?',cx+fs*.44,Y-fs*.39+1,18,which?ice:gold,900);}
      else hand(A,cx,Y+3,fs,symbol,which?ice:gold,which);
    };
    if(mode==='fist'||mode==='rps'){
@@ -113,6 +114,7 @@ function table(A,{star,ease},mode){
      text(g,T('tavernNPC'),C,y+11,16,ice,700);
      for(let j=0;j<5;j++)die(A,x+dx+ds/2+j*(ds+4),y+23+ds/2,ds,S.reveal?opp[j]:0,!S.reveal,A.time);
      const row2=y+h-ds/2-10;
+     text(g,T('tavernYou'),C,row2-ds/2-13,16,gold,700);
      for(let j=0;j<5;j++)die(A,x+dx+ds/2+j*(ds+4),row2,ds,own[j]);
      text(g,T('tavernBid',{n:bid.count,p:bid.face}),C,(y+23+ds+row2-ds/2)/2,16,gold,800,w-8);
    } else {

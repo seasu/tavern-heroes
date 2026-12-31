@@ -13,6 +13,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
    const snap=async name=>{if(out&&viewport.width===390)await page.screenshot({path:path.join(out,name+'.png')});};
    await page.goto('http://127.0.0.1:8876/',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!window.__game,null,{timeout:60000});
+   await page.evaluate(()=>document.fonts.ready);
    assert.equal(await page.title(),'酒國英豪');
    assert.equal(await page.locator('#film,.film-btn').count(),0);
    assert.equal(await page.locator('#launch.show').count(),0);
@@ -24,6 +25,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
    await page.locator('#title .spirit').click();
    for(let i=0;i<22;i++){if(await page.evaluate(()=>__game.G.state==='play'))break;await page.locator('#dialog').click({force:true});await page.waitForTimeout(100);}
    await page.waitForFunction(()=>__game.G.state==='play',null,{timeout:20000});
+   await page.waitForTimeout(1000);
    await snap('00b-taipei-map-390x844');
    const count=await page.evaluate(()=>{const g=__game;const m=g.motes.find(m=>!m.taken);g.P.x=m.x;g.P.z=m.z;g.P.y=m.y-0.9;g.P.ry=g.P.y;g.P.vx=g.P.vz=0;return g.G.collected;});
    await page.waitForFunction(n=>__game.G.collected>n,count,{timeout:12000});
