@@ -1,0 +1,808 @@
+diff --git a/README.md b/README.md
+index bf102ac..4a2c1b1 100644
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,12 @@
++# 酒國英豪 RPG · v0.1.0
++
++洋流：起源完整程式與素材的獨立換皮實驗（基準 commit `5c8e40a2e52c2ecd08ea4ed9ef8233d7416255e7`）。
++保留原操作、地圖、角色、解鎖流程與成就；改為 23 筆酒館資料、台灣拳、三六九、大話骰、石頭剪刀布。店名、地址與規則參考 [QQTaro](https://www.qqtaro.com/venues/) 和 [遊戲索引](https://www.qqtaro.com/games/)；純虛擬玩法，沒有酒精或金錢投注，也不代表實際店家參與。GPS 店家座標未核實前，暫時限「靈界走走」體驗。遊戲的存檔名稱已獨立。
++
++測試：`node tests/tavern.mjs`。以下保留洋流原版文件以供對照。
++
++---
++
+ # 洋流：起源 · 台北文化徑 × 山林徑的遊戲 MVP
+ 
+ > **走一條路，喚醒一座城。**
+diff --git a/index.html b/index.html
+index 71432c1..3850c66 100644
+--- a/index.html
++++ b/index.html
+@@ -6,12 +6,12 @@
+ <meta name="theme-color" content="#0a1018">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="mobile-web-app-capable" content="yes">
+-<meta name="apple-mobile-web-app-title" content="洋流：起源">
++<meta name="apple-mobile-web-app-title" content="酒國英豪">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+ <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+ <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+ <link rel="manifest" href="manifest.webmanifest">
+-<title>洋流：起源</title>
++<title>酒國英豪</title>
+ <script>
+   (() => {
+     const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+@@ -632,7 +632,7 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
+   #title.calm{background:linear-gradient(180deg,rgba(6,12,22,.35),rgba(6,12,22,0) 22%,rgba(6,12,22,0) 55%,rgba(6,12,22,.78))}
+   #title.calm .fold{opacity:0;max-height:0;margin:-7px 0;pointer-events:none}
+   /* 收起後：「洋流」移到上方放大、「啟程」移到下方（位移動畫在下面的 flip()） */
+-  #title.calm h1{position:absolute;left:0;right:0;top:calc(9% + var(--st));font-size:clamp(84px,28vw,150px);text-shadow:0 4px 28px rgba(6,12,22,.6),0 2px 0 rgba(6,12,22,.35)}
++  #title.calm h1{position:absolute;left:0;right:0;top:calc(9% + var(--st));font-size:clamp(58px,18vw,105px);text-shadow:0 4px 28px rgba(6,12,22,.6),0 2px 0 rgba(6,12,22,.35)}
+   #title.calm .modes{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(40px + var(--sb))}
+ }
+ .screen h1{margin:0;font-size:clamp(56px,18vw,120px);font-weight:900;letter-spacing:.12em;line-height:1;text-shadow:0 4px 24px rgba(111,227,255,.35)}
+@@ -916,7 +916,7 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
+ <div id="dialog"><b data-i18n="xi">阿汐</b><p></p><small data-i18n="tapNext">點一下繼續 ▸</small></div>
+ <div class="screen" id="title">
+   <button class="more ico" aria-label="settings" data-i18n-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+-  <h1>洋流</h1>
++  <h1>酒國英豪</h1>
+   <div class="tag fold" data-i18n="tagline">走出去，遇見你的機緣。</div>
+   <div class="modes"><button class="start" type="button"><b data-i18n="startGeo">現世修行</b><small data-i18n="startGeoSub">開啟定位，走到真實景點附近就收集・記成就</small></button>
+   <button class="spirit" type="button"><b data-i18n="startSpirit">靈界走走</b><small data-i18n="startSpiritSub">在家也能玩，靈界裡走到就觸發・只能體驗</small></button></div>
+@@ -925,7 +925,7 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
+ </div>
+ <div class="screen" id="ending">
+   <h2 data-i18n="endTitle">城市本身，也存在流。</h2>
+-  <div class="logo" data-i18n="title">洋流：起源</div>
++  <div class="logo" data-i18n="title">酒國英豪</div>
+   <div class="tag" data-i18n="endTag">走出去，遇見你的機緣。</div>
+   <div class="soon" data-i18n="endSoon">序章完成。第一章・流域，敬請期待。</div>
+   <div id="stats"></div>
+@@ -937,7 +937,7 @@ body:has(#dialog.show) #hud>*{opacity:0!important;pointer-events:none!important;
+   <button class="sound" data-i18n="tapSound">🔊 點一下開聲音</button>
+   <button class="skip" data-i18n="skip">略過 ▸</button></div>
+ <div id="launch">
+-  <div class="head"><h2 data-i18n="title">洋流：起源</h2></div>
++  <div class="head"><h2 data-i18n="title">酒國英豪</h2></div>
+   <div class="tips">
+     <h3 data-i18n="tipsTitle">✦ 啟程前的提醒 ✦</h3>
+     <div class="tip"><i><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></i><div><b data-i18n="tipSoundT">把聲音打開</b><p data-i18n="tipSound">出發前先看一段介紹影片，配樂和旁白都很重要喔！</p></div></div>
+diff --git a/manifest.webmanifest b/manifest.webmanifest
+index af0d96e..c243ad0 100644
+--- a/manifest.webmanifest
++++ b/manifest.webmanifest
+@@ -1,7 +1,7 @@
+ {
+-  "name": "洋流：起源",
+-  "short_name": "洋流：起源",
+-  "description": "走進台北，喚醒四獸靈門的城市冒險。",
++  "name": "酒國英豪",
++  "short_name": "酒國英豪",
++  "description": "探索酒館，挑戰虛擬酒桌遊戲。",
+   "lang": "zh-Hant",
+   "start_url": "./",
+   "scope": "./",
+diff --git a/src/battle.js b/src/battle.js
+index fcf7f68..706a40d 100644
+--- a/src/battle.js
++++ b/src/battle.js
+@@ -13,14 +13,15 @@ import { mines } from './games/mines.js';
+ // 第二階・台北城市故事的七隻街貓，各一種玩法，呼應故事：五分埔分布料（記憶配對）、慈諴宮夜市攤位（三消）、新莊河港搬貨（連點）、
+ // 萬華巷弄（踩地雷）、保安宮修復紋樣（畫符）、再春泳池磁磚（翻牌配對）、石牌界碑（數獨）
+ // 第三階：城之回聲連點（城市的節奏）、海之流痕畫符（描出洋流）、山之鐘聲數獨（山的記憶）
+-const GAMES = { elephant: sudoku, tiger: taphero, leopard: sigil, lion: match3, city: taphero, sea: sigil, peak: sudoku,
+-  wufenpu: memory, cihcheng: match3, xinzhuang: taphero, wanhua: mines, baoan: sigil, zaichun: memory, shipai: sudoku };
+-// 測試用：?game=sudoku|taphero|sigil|match3|memory|mines 讓每一門都用同一種玩法
+-const FORCE = { sudoku, taphero, sigil, match3, memory, mines }[new URLSearchParams(location.search).get('game')];
++import { taiwanFist, rhythm369, liarDice, rockPaper } from './games/tavern.js';
++const GAMES = { elephant: taiwanFist, tiger: rhythm369, leopard: liarDice, lion: rockPaper,
++  city: rhythm369, sea: liarDice, peak: taiwanFist, wufenpu: rockPaper, cihcheng: taiwanFist,
++  xinzhuang: rhythm369, wanhua: liarDice, baoan: rockPaper, zaichun: taiwanFist, shipai: liarDice };
++const FORCE = { taiwanFist, rhythm369, liarDice, rockPaper }[new URLSearchParams(location.search).get('game')];
+ // 終極 BOSS 濁淵：四關連戰，依序是象（數獨）、虎（連點）、豹（畫符）、獅（三消）
+ export const BOSS_PHASES = ['elephant', 'tiger', 'leopard', 'lion'];
+-const RAW = new Set(['sudoku', 'sigil', 'memory', 'mines']);
+-const gameOf = (node, ph = 0) => FORCE || GAMES[node.boss ? BOSS_PHASES[ph] : node.id] || match3;
++const RAW = new Set(['taiwanFist','rhythm369','liarDice','rockPaper']);
++const gameOf = (node, ph = 0) => FORCE || GAMES[node.boss ? BOSS_PHASES[ph] : node.id] || rockPaper;
+ 
+ // 方塊元素：海、山、花、陽、石（顏色之外再用形狀區分），數獨與三消共用
+ // 配色跟整體的夜海色調一致：飽和度降一點，像透光的寶石，不用糖果色
+@@ -50,7 +51,7 @@ for (const [id, k] of Object.entries(BEASTS)) { const im = new Image(); im.src =
+ const tint = document.createElement('canvas'), tg = tint.getContext('2d');
+ // 下方是玩家自己的頭像
+ const me = new Image();
+-function loadMe() { let v = 'liu'; try { v = localStorage.getItem('of-avatar') || 'liu'; } catch { } me.src = v.startsWith('data:') ? v : `img/avatars/${v}.jpg`; }
++function loadMe() { let v = 'liu'; try { v = localStorage.getItem('th-avatar') || 'liu'; } catch { } me.src = v.startsWith('data:') ? v : `img/avatars/${v}.jpg`; }
+ // 隨時可以離開：門不會開，之後再回來挑戰
+ const quitB = el.querySelector('.quit');
+ quitB.addEventListener('click', e => {
+@@ -77,7 +78,7 @@ export function battle(node, lv = 0, realm = '', reward = []) {
+       + (MODS.hungry && !pure ? '\n' + t('hungryNote') : '');
+     if (node.boss) showMsg(t('bossTitle', { name: node.name }), t('bossTip') + note + '\n\n' + t('bossPhase', { n: 1, m: BOSS_PHASES.length }) + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
+     else if (node.wild) showMsg(t('wildTitle', { name: node.name }), t('wildTip') + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
+-    else showMsg(SPR[node.id] ? t('battleBeast', { beast: t('beast_' + node.id) }) : t('battleTitle', { name: node.name }), t('battleTip_' + node.id) + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
++    else showMsg(SPR[node.id] ? t('battleBeast', { beast: t('beast_' + node.id) }) : t('battleTitle', { name: node.name }), t('tavernChallenge') + note + '\n' + t('how_' + make.key), t('battleGo'), () => { S.run = true; });
+     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(tick);
+   });
+ }
+diff --git a/src/games/tavern.js b/src/games/tavern.js
+new file mode 100644
+index 0000000..ac58597
+--- /dev/null
++++ b/src/games/tavern.js
+@@ -0,0 +1,82 @@
++// 酒國英豪：保留洋流的戰鬥介面，替換為純虛擬酒桌遊戲。
++// 規則參考 https://www.qqtaro.com/games/{5,3,7,174}/；這是單人對 NPC 的改編版本。
++export const fistResult = (a,g,b,h) => (g===a+b) - (h===a+b);
++export const clapCount = n => [...String(n)].filter(c=>'369'.includes(c)).length;
++export const rpsResult = (a,b) => (a-b+3)%3===0?0:(a-b+3)%3===1?1:-1; // 石、布、剪
++export const diceCount = (a,b,p) => [...a,...b].filter(x=>x===p).length;
++const random = n => Math.floor(Math.random()*n);
++const dice = () => Array.from({length:5},()=>1+random(6));
++const labels = {fist:'台灣拳',rhythm:'三六九',liar:'大話骰',rps:'石頭剪刀布'};
++const moves = ['石頭','布','剪刀'];
++
++function table(A,{star,ease},mode) {
++  const target = Math.max(3, 3 + star), maxMiss = 5 + ease, state = {wins:0,miss:0,wait:0,clock:100+ease*20,msg:'',round:1,hand:null,buttons:[],n:1};
++  let own=[],opp=[],bid=null;
++  const score = () => A.info(`勝 ${state.wins}/${target}　失手 ${state.miss}/${maxMiss}　${Math.ceil(state.clock)} 秒`);
++  function result(r,msg) {
++    state.msg=msg; state.wait=1.05; state.buttons=[];
++    if(r>0){state.wins++; A.add(100/target,true); A.sfx.hit(state.wins); const l=A.lay; A.shoot(l.gx,l.gy,'#f3cf8b'); A.buzz();}
++    else if(r<0){state.miss++; A.hurt();}
++    score();
++  }
++  const legalGuesses = n => Array.from({length:6},(_,i)=>n+i).filter(n=>n!==5);
++  function next() {
++    state.hand=null;
++    if(mode==='fist'){state.msg='先選你要伸出的手指（0–5）';state.buttons=Array.from({length:6},(_,i)=>[String(i),()=>selectHand(i)]);}
++    if(mode==='rhythm'){
++      // NPC 在玩家前喊一個數字，玩家接下個數字；含 3、6、9 的位數要以拍手代替。
++      const npc=state.n; state.n++; let cl=clapCount(state.n);
++      state.msg=`NPC：${clapCount(npc)?'👏'.repeat(clapCount(npc)):npc}\n輪到你：${state.n}`;
++      state.buttons=[[String(state.n),()=>rhythm(0)],['👏',()=>rhythm(1)],['👏👏',()=>rhythm(2)]];
++    }
++    if(mode==='rps'){state.msg='請出拳！'; state.buttons=moves.map((m,i)=>[m,()=>{const j=random(3),r=rpsResult(i,j);result(r,`你：${m}　NPC：${moves[j]}\n${r===0?'平手':r>0?'你贏了':'NPC 贏了'}`);}]);}
++    if(mode==='liar'){
++      own=dice();opp=dice();const face=1+random(6),count=Math.max(1,Math.min(9,opp.filter(x=>x===face).length+random(3)));
++      bid={count,face}; showBid();
++    }
++  }
++  function selectHand(n){state.hand=n;state.msg=`你伸出 ${n} 根，猜雙方總數（本版不喊 5）`;state.buttons=legalGuesses(n).map(g=>[String(g),()=>{
++    const b=random(6),gs=legalGuesses(b),h=gs[random(gs.length)],r=fistResult(n,g,b,h);
++    result(r,`你：${n} 根／喊 ${g}　NPC：${b} 根／喊 ${h}\n總和 ${n+b}・${r===0?'平手':r>0?'你贏了':'NPC 贏了'}`);
++  }]);}
++  function rhythm(n){let c=clapCount(state.n);result(n===c?1:-1,n===c?'節奏正確！':`應該喊：${c?'👏'.repeat(c):state.n}`);state.n++;}
++  function showBid(){
++    state.msg=`你的骰：${own.join('  ')}\nNPC：至少 ${bid.count} 顆 ${bid.face} 點（全場 10 顆）`;
++    const moves=[['開骰',()=>settle(true)]];
++    if(bid.face<6)moves.push([`${bid.count} 顆 ${bid.face+1} 點`,()=>raise(bid.count,bid.face+1)]);
++    if(bid.count<10)moves.push([`${bid.count+1} 顆 1 點`,()=>raise(bid.count+1,1)]);
++    state.buttons=moves;
++  }
++  function settle(playerChallenges){
++    const actual=diceCount(own,opp,bid.face),truth=actual>=bid.count;
++    const win=playerChallenges?!truth:truth;
++    result(win?1:-1,`你的骰：${own.join(' ')}　NPC：${opp.join(' ')}\n${bid.face} 點有 ${actual} 顆，${win?'你贏了':'NPC 贏了'}`);
++  }
++  function raise(count,face){
++    bid={count,face};
++    // NPC 只依自己的骰及機率決定開骰，不偷讀玩家的骰。
++    const seen=opp.filter(x=>x===face).length;
++    if(count>=10||count>seen+2||random(3)===0){settle(false);return;}
++    if(face<6)bid.face++;else{bid.count++;bid.face=1;}
++    showBid();
++  }
++  const rects=()=>{const a=A.lay.area,b=state.buttons,n=b.length,cols=Math.min(3,n||1),rows=Math.ceil(n/cols);
++    const w=(a.w-8*(cols+1))/cols, h=Math.max(32,Math.min(55,(a.h-90)/Math.max(1,rows)-8));
++    return b.map((v,i)=>({x:a.x+8+(i%cols)*(w+8),y:a.y+Math.max(76,a.h-rows*(h+8)-6)+Math.floor(i/cols)*(h+8),w,h,v}));};
++  next();score();
++  return {
++    tick(dt){if(state.wait>0){state.wait-=dt;if(state.wait<=0&&state.wins<target&&state.miss<maxMiss)next();return;}
++      state.clock-=dt;score();if(state.clock<=0||state.miss>=maxMiss)A.lose();},
++    revive(){state.miss=Math.max(0,maxMiss-2);state.clock=Math.max(15,state.clock);state.wait=0;next();score();},
++    down(x,y){if(state.wait>0||state.wins>=target||state.miss>=maxMiss)return;const r=rects().find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h);r?.v[1]();},
++    draw(){const g=A.g,a=A.lay.area;g.save();g.fillStyle='#101d2cdd'; A.rr(a.x,a.y,a.w,a.h,14);g.fill();
++      g.textAlign='center';g.fillStyle='#f3d597';g.font='bold 18px system-ui';g.fillText(labels[mode],a.x+a.w/2,a.y+25,a.w-12);
++      g.font='14px system-ui';g.fillStyle='#e9edf4';state.msg.split('\n').forEach((line,i)=>g.fillText(line,a.x+a.w/2,a.y+49+i*20,a.w-12));
++      for(const r of rects()){g.fillStyle='#334b62';A.rr(r.x,r.y,r.w,r.h,10);g.fill();g.strokeStyle='#91bad5';g.lineWidth=1;g.stroke();g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText(r.v[0],r.x+r.w/2,r.y+r.h/2+5,r.w-6);}g.restore();}
++  };
++}
++export const taiwanFist=(A,o)=>table(A,o,'fist');
++export const rhythm369=(A,o)=>table(A,o,'rhythm');
++export const liarDice=(A,o)=>table(A,o,'liar');
++export const rockPaper=(A,o)=>table(A,o,'rps');
++taiwanFist.key='taiwanFist';rhythm369.key='rhythm369';liarDice.key='liarDice';rockPaper.key='rockPaper';
+diff --git a/src/geo.js b/src/geo.js
+index 0f9fab9..550afd9 100644
+--- a/src/geo.js
++++ b/src/geo.js
+@@ -1,8 +1,9 @@
+ // 現世：黑客松會場（北平東路30號）周邊的真實地點與定位
+ // 座標為事前估計值，請到現場用 ?calib 校正（存在這支手機的瀏覽器裡）
+ import { t, localize, DIRS as DIR_NAMES } from './i18n.js';
++import { VENUES, applyVenue } from './venues.js';
+ 
+-export const VENUE = { lat: 25.0456714, lng: 121.5258123 };
++export const VENUE = { lat: VENUES.venue.lat, lng: VENUES.venue.lng };
+ 
+ export const REAL = [
+   { id: 'venue', name: '台北靈門', sub: '起點與終點・黑客松會場・北平東路30號', lat: 25.0456714, lng: 121.5258123, r: 60,
+@@ -45,9 +46,10 @@ export const REAL = [
+     en: {"story": ["The old book stalls and electronics stands under the bridge drifted like a tide, and finally settled here.", "Trace of the Sea: a flow can change its course, but it never disappears. Signals, parts, old books: all tides that have flowed through this city.", "The Sea Flow awakens."], "name": "Guanghua Digital Plaza", "sub": "Culture Trail · City life · Civic Blvd. Sec. 3", "text": "Taipei's electronics mall. It began as used-book stalls and electronics vendors under the old Guanghua Bridge, and moved into this building after the bridge came down."},
+     ja: {"story": ["橋の下の古本屋や電子部品の露店は、潮のように移り動き、最後にここにとどまった。", "海の流れ痕：流れは道を変えても、消えはしない。信号も部品も古本も、この街を流れた潮。", "海の流れが目覚めた。"], "name": "光華数位新天地", "sub": "文化の道・街の暮らし・市民大道三段", "text": "台北の電気街ビル。かつて光華橋の下にあった古本屋や電子部品の露店が、橋の撤去後にこのビルへ移りました。"} },
+ ];
++REAL.forEach(s => applyVenue(s));
+ localize(REAL);
+ 
+-const KEY = 'oceanflow.spots';
++const KEY = 'tavernheroes.spots';
+ try {
+   const o = JSON.parse(localStorage.getItem(KEY) || '{}');
+   for (const s of REAL) if (o[s.id]) [s.lat, s.lng] = o[s.id];
+diff --git a/src/i18n.js b/src/i18n.js
+index 9a5e941..4e50618 100644
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ -2,7 +2,7 @@
+ // 語言依序取自 ?lang=、上次選擇（localStorage）、瀏覽器語言；切換語言會重新載入頁面
+ // 英文與日文為團隊自行翻譯，待母語者校對
+ export const LANGS = [['zh', '繁中'], ['en', 'EN'], ['ja', '日本語']];
+-const KEY = 'oceanflow.lang';
++const KEY = 'tavernheroes.lang';
+ 
+ function detect() {
+   const q = new URLSearchParams(location.search).get('lang');
+@@ -25,7 +25,16 @@ export const pick = o => (o && (o[lang] ?? o.zh));
+ export function localize(list) { for (const e of list) Object.assign(e, e[lang] || {}); return list; }
+ 
+ const S = {
+-  title: ['洋流：起源', 'Ocean Flow: Origin', '洋流：起源'],
++  title: ['酒國英豪', 'Tavern Heroes', '酒国英豪'],
++  tavernChallenge: ['與虛擬對手挑戰酒桌遊戲。無需實際飲酒。','Challenge a fictional opponent. No actual drinking needed.','仮想の相手と対戦。実際の飲酒は不要。'],
++  how_taiwanFist: ['先選 0 至 5 根手指，再猜兩人手指總和；猜中且對手沒中得一勝（本版不喊五）。','Choose fingers, then guess the combined total; only a correct lone guess wins.','指の数と合計を予想。自分だけ正解なら勝ち。'],
++  how_rhythm369: ['接 NPC 的下一個數字；每出現一個 3、6、9 就拍一次手。','Say the next number, or clap once per 3, 6, or 9 digit.','次の数を言う。3・6・9 につき一回拍手。'],
++  how_liarDice: ['看自己的五顆骰，再決定提高 NPC 喊的數量／點數或開骰；本版 1 點不作百搭。','Raise the quantity or face, or challenge the bid. Ones are not wild.','個数か目を上げる、または開けて確認。1 はワイルドではない。'],
++  how_rockPaper: ['石頭勝剪刀、剪刀勝布、布勝石頭；平手再來。','Rock beats scissors, scissors beat paper, paper beats rock.','じゃんけんで勝負。あいこはやり直し。'],
++  lose_taiwanFist: ['勝場未達標，再試一次！','Try again!','もう一度！'],
++  lose_rhythm369: ['勝場未達標，再試一次！','Try again!','もう一度！'],
++  lose_liarDice: ['勝場未達標，再試一次！','Try again!','もう一度！'],
++  lose_rockPaper: ['勝場未達標，再試一次！','Try again!','もう一度！'],
+   liu: ['阿流', 'A-Liu', 'アリュウ'],
+   xi: ['阿汐', 'A-Xi', 'アシー'],
+   traveler: ['旅人・阿流', 'Traveler · A-Liu', '旅人・アリュウ'],
+diff --git a/src/main.js b/src/main.js
+index a883c83..dcad292 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -6,6 +6,7 @@ import { drawAvatar2, liuPal, XI2 } from './avatar2.js';
+ import { initAudio, unlockAudio, sfx, setMuted, muted, setSpirit } from './audio.js';
+ import { REAL, geo, meters, offset, dirName, saveSpot } from './geo.js';
+ import { TALES } from './stories.js';
++import { VENUES, applyVenue, venueText, GEO_READY } from './venues.js';
+ import { t, lang, localize, applyStatic, DIRS } from './i18n.js';
+ import { roar } from './roar.js';
+ import { ascend } from './ascend.js';
+@@ -81,6 +82,11 @@ const NODES = [
+     ja: { name: '山の鐘の音', hill: '玉山', seal: '山の流れ', virtue: '高さ・静けさ・響き',
+       info: '玉山は標高 3952 m、北東アジアの最高峰。山の静けさの中では、風の音さえ鐘のように遠くまで届く。' } },
+ ];
++for (const n of NODES) {
++  const venue=REAL.find(v=>v.node===n.id); if(!venue) continue;
++  n.name=venue.name; n.hill=venue.name; n.hint=venue.address||venue.sub; n.info=venue.text;
++  n.en={...n.en,name:n.name,hill:n.hill,hint:n.hint,info:n.info};n.ja={...n.ja,name:n.name,hill:n.hill,hint:n.hint,info:n.info};
++}
+ localize(NODES);
+ const S1 = NODES.filter(n => n.stage === 1), S2 = NODES.filter(n => n.stage === 2);
+ // 守門獸圖（img/beasts/）：四獸山，加上第三階三流的龍、龜、熊
+@@ -203,6 +209,7 @@ const SPOTS = [
+ ];
+ // 島放大後，走近的判定範圍跟著放大一些
+ for (const sp of SPOTS) sp.r = Math.round(sp.r * (1 + (S - 1) * 0.5));
++SPOTS.forEach(s=>applyVenue(s));
+ localize(SPOTS);
+ for (const sp of SPOTS) sp.found = false;
+ 
+@@ -265,12 +272,12 @@ const meEl = $('#me');
+ // 頭像：預設用角色設計圖裡的六個角色，也能換成自己的照片（縮成 256px 存在這台裝置）
+ const AVATARS = ['liu', 'xi', 'orange', 'green', 'pink', 'purple'], avSrc = id => `img/avatars/${id}.jpg`;
+ let avatar = 'liu';
+-try { avatar = localStorage.getItem('of-avatar') || 'liu'; } catch { }
++try { avatar = localStorage.getItem('th-avatar') || 'liu'; } catch { }
+ function setAvatar(v, save) {
+   avatar = v; const src = v.startsWith('data:') ? v : avSrc(v);
+   $('#avImg').src = src; $('#meBtn .avm').src = src; $('#meBtn').classList.add('has');
+   for (const b of document.querySelectorAll('#avList button')) b.classList.toggle('on', b.dataset.av === v);
+-  if (save) try { localStorage.setItem('of-avatar', v); } catch { }
++  if (save) try { localStorage.setItem('th-avatar', v); } catch { }
+ }
+ $('#avList').innerHTML = AVATARS.map(id => `<li><button data-av="${id}"><img src="${avSrc(id)}" alt=""></button></li>`).join('');
+ setAvatar(avatar);
+@@ -288,16 +295,15 @@ $('#avPick input').addEventListener('change', e => {
+ $('#meBtn').addEventListener('click', e => { e.stopPropagation(); hudKey = ''; hud(); meEl.hidden = false; });
+ meEl.addEventListener('click', e => { if (e.target.closest('.xbtn')) meEl.hidden = true; });
+ // ---------- 台北集章簿：每個真實地點一枚，人在現世走到附近就自動收集（模擬定位測試也算） ----------
+-const STAMP_TXT = { venue: '台北靈門', huashan: '華山', qidong: '文學基地', jinan: '濟南教會', shandao: '善導寺', station: '台北車站', controlyuan: '監察院', guanghua: '光華',
+-  wufenpu: '五分埔', cihcheng: '慈諴宮', xinzhuang: '新莊', wanhua: '萬華', baoan: '保安宮', zaichun: '再春', shipai: '石牌' };
++const STAMP_TXT = Object.fromEntries(REAL.map(v=>[v.id,[...v.name].slice(0,4).join('')]));
+ let stamps = {};
+-try { stamps = JSON.parse(localStorage.getItem('of-stamps') || '{}'); } catch { }
++try { stamps = JSON.parse(localStorage.getItem('th-stamps') || '{}'); } catch { }
+ const seal = (id, cls = '') => `<span class="seal ph ${cls}" style="--ph:url(img/stamps/${id}.jpg)"><i>${[...(STAMP_TXT[id] || '')].map(c => `<b>${c}</b>`).join('')}</i></span>`;
+ const stampFx = document.createElement('div'); stampFx.id = 'stampFx'; document.body.appendChild(stampFx);
+ function stamp(s) {
+   if (stamps[s.id]) return;
+   const d = new Date(); stamps[s.id] = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+-  try { localStorage.setItem('of-stamps', JSON.stringify(stamps)); } catch { }
++  try { localStorage.setItem('th-stamps', JSON.stringify(stamps)); } catch { }
+   // 收集：印記從畫面上方落下來，咚一聲，兩秒後收起（不擋操作）
+   stampFx.innerHTML = `${seal(s.id)}<p>${t('stampGot', { name: s.name })}</p>`;
+   stampFx.className = ''; void stampFx.offsetWidth; stampFx.className = 'go';
+@@ -337,13 +343,13 @@ const ACH = [
+   { id: 'boss', img: ['boss'], live: () => G.bossDone, play: () => replayVictory({ id: 'boss', boss: true, name: t('beast_boss') }), name: () => t('achBoss'), hint: () => t('achHintBoss') },
+ ];
+ let achGot = new Set();
+-try { achGot = new Set(JSON.parse(localStorage.getItem('of-ach') || '[]')); } catch { }
++try { achGot = new Set(JSON.parse(localStorage.getItem('th-ach') || '[]')); } catch { }
+ function syncAch() {
+   let add = false;
+   for (const a of ACH) if (G.geo && !achGot.has(a.id) && G.state !== 'title' && a.live()) { achGot.add(a.id); add = true; }
+   // 修行境界：到過的境界都記下來（只在現世修行）
+   if (G.geo && G.state !== 'title') for (let i = 0; i <= G.realm; i++) if (!achGot.has('realm:' + i)) { achGot.add('realm:' + i); add = true; }
+-  if (add) try { localStorage.setItem('of-ach', JSON.stringify([...achGot])); } catch { }
++  if (add) try { localStorage.setItem('th-ach', JSON.stringify([...achGot])); } catch { }
+   $('#realmN').textContent = `${REALMS.filter((_, i) => achGot.has('realm:' + i)).length}/${REALMS.length}`;
+   $('#achN').textContent = `${ACH.filter(a => achGot.has(a.id)).length}/${ACH.length}`;
+   $('#stampN').textContent = `${Object.keys(stamps).filter(k => STAMP_TXT[k]).length}/${Object.keys(STAMP_TXT).length}`;
+@@ -399,7 +405,7 @@ const LI = lang === 'en' ? 1 : lang === 'ja' ? 2 : 0;
+ G.full = 70; G.cakes = 0;
+ const hungry = () => G.full < 30;
+ let itemsGot = new Set();
+-try { itemsGot = new Set(JSON.parse(localStorage.getItem('of-items') || '[]')); } catch { }
++try { itemsGot = new Set(JSON.parse(localStorage.getItem('th-items') || '[]')); } catch { }
+ const itemsRun = new Set();
+ const perk = id => itemsRun.has(id) || (G.geo && itemsGot.has(id));
+ MODS.perk = perk; Object.defineProperty(MODS, 'hungry', { get: hungry });
+@@ -407,8 +413,8 @@ const eat = n => { G.full = Math.min(100, G.full + n); };
+ // 角色搭配：衣服、頭部、手腕、背後各放一樣拿到的物品（只換外觀，效果拿到就生效）；記在這台裝置
+ const LOOK_SLOTS = { body: ['outfit'], head: ['goggles', 'phones'], wrist: ['bracer'], back: ['paddle', 'barrel'] };
+ let look = {};
+-try { look = JSON.parse(localStorage.getItem('of-look') || '{}'); } catch { }
+-const setLook = (slot, id) => { look[slot] = id || ''; try { localStorage.setItem('of-look', JSON.stringify(look)); } catch { } };
++try { look = JSON.parse(localStorage.getItem('th-look') || '{}'); } catch { }
++const setLook = (slot, id) => { look[slot] = id || ''; try { localStorage.setItem('th-look', JSON.stringify(look)); } catch { } };
+ const lookNow = () => ({ ...Object.fromEntries(Object.entries(look).filter(([, v]) => v && perk(v))), realm: G.realm || 0 });   // realm：境界衣服與背後圖示
+ // 走路慢慢消耗飽足；餓了先吃身上帶的鹹光餅
+ function hunger(m) {
+@@ -421,7 +427,7 @@ function hunger(m) {
+ function grantItem(key) {
+   const it = ITEM_OF[key]; if (!it) return null;
+   itemsRun.add(it.id);
+-  if (G.geo && !itemsGot.has(it.id)) { itemsGot.add(it.id); try { localStorage.setItem('of-items', JSON.stringify([...itemsGot])); } catch { } }
++  if (G.geo && !itemsGot.has(it.id)) { itemsGot.add(it.id); try { localStorage.setItem('th-items', JSON.stringify([...itemsGot])); } catch { } }
+   if (it.type === 'food') it.carry ? (G.cakes += it.carry) : eat(it.fill);
+   // 拿到能穿戴的就直接換上（那一格原本空著才換）
+   const slot = Object.keys(LOOK_SLOTS).find(k => LOOK_SLOTS[k].includes(it.id));
+@@ -461,10 +467,10 @@ function openItem(it) {
+ }
+ // ---------- 商圈信物：打贏濁淵掉落（只在現世修行），出示給合作店家兌換一次 ----------
+ const TOKEN = ITEMS.find(x => x.type === 'token');
+-const tokenUsed = () => { try { return localStorage.getItem('of-token-used') || ''; } catch { return ''; } };
++const tokenUsed = () => { try { return localStorage.getItem('th-token-used') || ''; } catch { return ''; } };
+ function dropToken() {
+   if (!G.geo || itemsGot.has(TOKEN.id)) return;
+-  itemsGot.add(TOKEN.id); try { localStorage.setItem('of-items', JSON.stringify([...itemsGot])); } catch { }
++  itemsGot.add(TOKEN.id); try { localStorage.setItem('th-items', JSON.stringify([...itemsGot])); } catch { }
+   hudKey = '';
+   setTimeout(() => toast(t('tokenDrop', { item: TOKEN.name[LI] })), 1800);
+ }
+@@ -496,7 +502,7 @@ redeemUse.addEventListener('click', () => {
+   }
+   clearTimeout(confirmT);
+   const d = new Date(), stampT = `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+-  try { localStorage.setItem('of-token-used', stampT); } catch { }
++  try { localStorage.setItem('th-token-used', stampT); } catch { }
+   redeemEl.classList.add('done'); redeemEl.querySelector('.donemk small').textContent = stampT;
+   sfx.bell(98); try { navigator.vibrate && navigator.vibrate([40, 40, 90]); } catch { }
+   openItem(TOKEN); renderItems();
+@@ -724,8 +730,8 @@ geo.on(p => {
+ // 下一步卡可收合；收起時目標換了就自動展開 5 秒再收回，重要的事不會錯過
+ const questEl = $('#quest');
+ let questFold = false, peekT = 0;
+-try { questFold = localStorage.getItem('of-quest-fold') === '1'; } catch { }
+-const setFold = on => { questFold = on; clearTimeout(peekT); questEl.classList.toggle('fold', on); if (on) questEl.classList.add('min'); try { localStorage.setItem('of-quest-fold', on ? '1' : '0'); } catch { } };
++try { questFold = localStorage.getItem('th-quest-fold') === '1'; } catch { }
++const setFold = on => { questFold = on; clearTimeout(peekT); questEl.classList.toggle('fold', on); if (on) questEl.classList.add('min'); try { localStorage.setItem('th-quest-fold', on ? '1' : '0'); } catch { } };
+ function peekQuest() { if (!questFold) return; questEl.classList.remove('fold'); clearTimeout(peekT); peekT = setTimeout(() => questFold && questEl.classList.add('fold'), 5000); }
+ questEl.classList.toggle('fold', questFold);
+ // 開始走動（搖桿、鍵盤或真的在走）就把任務卡縮到最小，畫面讓給路；正在「目標換了」短暫展開時不打斷
+@@ -985,6 +991,7 @@ addEventListener('pointerdown', e => {
+ }, true);
+ 
+ function start(mode) {
++  if(mode==='geo'&&!GEO_READY){ toast('店家 GPS 座標仍待核實；請先用靈界走走試玩。'); return; }
+   initAudio();
+   $('#title').classList.add('hide');
+   G.state = 'intro'; G.geo = mode === 'geo'; $('#hud').classList.add('on'); document.body.classList.toggle('spiritmode', !G.geo);
+@@ -1000,6 +1007,7 @@ function start(mode) {
+   });
+   try { if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); } catch { }
+ }
++if(!GEO_READY) $('#title .start small').textContent='店家 GPS 座標待核實；先試玩靈界走走';
+ $('#title .start').addEventListener('click', () => start('geo'));
+ $('#title .spirit').addEventListener('click', () => start('island'));
+ // 版本號：頁面和程式各自的版本，不一致時兩個都列出來，方便判斷是不是快取到舊檔
+@@ -1013,7 +1021,7 @@ $('#title .alt')?.addEventListener('click', () => start('island'));
+ $('#again').addEventListener('click', () => location.reload());
+ 
+ // ---------- 介紹影片：第一次開啟時自動播放，之後可從片頭／片尾按鈕重看 ----------
+-const FILM_KEY = 'oceanflow.filmSeen';
++const FILM_KEY = 'tavernheroes.filmSeen';
+ const film = $('#film'), video = film.querySelector('video');
+ function closeFilm() {
+   video.pause(); film.classList.remove('show', 'muted');
+@@ -1048,7 +1056,7 @@ const wantFilm = !params.has('play') && !params.has('geo') && !params.has('nofil
+ 
+ // ---------- 開場：點一下開始 ----------
+ // 瀏覽器不讓影片自己有聲播放，要先有一次點擊；趁這一頁提示「加到主畫面」
+-const launch = $('#launch'), A2HS_KEY = 'oceanflow.a2hsShown';
++const launch = $('#launch'), A2HS_KEY = 'tavernheroes.a2hsShown';
+ const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+ const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+ const mobile = ios || /Android/.test(ua);
+@@ -1385,10 +1393,10 @@ function discover(sp) {
+ }
+ // 臺北旅遊網 Open API 的介紹與照片（由 tools/fetch-taipei-travel.mjs 產生；沒有檔案時就只用遊戲內文字）
+ let TT = null, CM = null;
+-fetch('data/taipei-travel.json').then(r => r.ok ? r.json() : null).then(j => { TT = j; hudKey = ''; }).catch(() => { });
++
+ // 臺北旅遊網沒有的景點（外縣市、部分古蹟），照片改用 Wikimedia Commons
+-fetch('data/commons.json').then(r => r.ok ? r.json() : null).then(j => { CM = j; hudKey = ''; }).catch(() => { });
+-const spotInfo = k => TT?.spots?.[k]?.images?.length ? TT.spots[k] : CM?.spots?.[k] || TT?.spots?.[k];
++
++const spotInfo = k => { const v=VENUES[k]||VENUES[REAL.find(r=>r.node===k)?.id]; return v?{name:v.name,url:v.source,images:[]}:null; };
+ const clip = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+$/, '') + '…' : t;
+ let spotData = null;
+ function showCard(title, sub, text, em, key, open = false, action = null) {
+@@ -1960,7 +1968,7 @@ requestAnimationFrame(loop);
+ 
+ // 測試用：?play 跳過片頭，?awake=n 直接喚醒 n 處，?at=sea|peak|city|gate 傳送
+ if (params.has('play') || params.has('at') || params.has('awake') || params.has('geo')) {
+-  start(params.has('geo') ? 'geo' : 'island'); while (talk) nextLine();
++  start(params.has('geo') && GEO_READY ? 'geo' : 'island'); while (talk) nextLine();
+   // ?realm=n 直接設定境界；?awake=n 直接喚醒前 n 處（第一階 4 處、第二階 3 處）
+   if (params.has('realm')) G.realm = Math.min(4, +params.get('realm') || 0);
+   const a = Math.min(NODES.length, +params.get('awake') || 0); G.collected = COST * a;
+diff --git a/src/stories.js b/src/stories.js
+index 0a4082e..4dbe5e6 100644
+--- a/src/stories.js
++++ b/src/stories.js
+@@ -1,6 +1,7 @@
+ // 第三階・台北城市故事：靈門打開之後，流往城市更深處；七個在地故事散在台北各處
+ // 座標為大略位置（給雷達指方向用），r 是「走到了」的判定半徑（公尺）；座標不夠準，半徑放寬到 300 公尺
+ import { localize } from './i18n.js';
++import { applyVenue } from './venues.js';
+ 
+ export const TALES = [
+   {
+@@ -243,4 +244,5 @@ export const TALES = [
+   }
+ ];
+ for (const s of TALES) s.tale = true;
++TALES.forEach(s => applyVenue(s));
+ localize(TALES);
+diff --git a/src/venues.js b/src/venues.js
+new file mode 100644
+index 0000000..141eff0
+--- /dev/null
++++ b/src/venues.js
+@@ -0,0 +1,268 @@
++// 只保存 QQTaro 公開網站的店名、地址、行政區、類型與來源連結。未核實座標保持 null，不能用來導航。
++export const VENUES = {
++  "venue": {
++    "id": 87,
++    "name": "Lounge Vino",
++    "district": "台北市",
++    "city": "台北市",
++    "address": "台北市中山區建國北路一段61號",
++    "source": "https://www.qqtaro.com/venues/87",
++    "lat": null,
++    "lng": null,
++    "type": "rooftop"
++  },
++  "huashan": {
++    "id": 83,
++    "name": "Twilight",
++    "district": "大安區",
++    "city": "台北市",
++    "address": "台北市大安區信義路四段308號",
++    "source": "https://www.qqtaro.com/venues/83",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "qidong": {
++    "id": 27,
++    "name": "兩點酒吧",
++    "district": "信義區",
++    "city": "台北市",
++    "address": "台北市信義區嘉興街216巷5號",
++    "source": "https://www.qqtaro.com/venues/27",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "jinan": {
++    "id": 18,
++    "name": "BAR MOOD Taipei 吧沐",
++    "district": "大安區",
++    "city": "台北市",
++    "address": "台北市大安區敦化南路一段160巷53號",
++    "source": "https://www.qqtaro.com/venues/18",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "shandao": {
++    "id": 250,
++    "name": "Bar Digout",
++    "district": "大安區",
++    "city": "台北市",
++    "address": "台北市大安區信義路四段307號",
++    "source": "https://www.qqtaro.com/venues/250",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "station": {
++    "id": 318,
++    "name": "1953 COCKTAILS & BAR",
++    "district": "中正區",
++    "city": "台北市",
++    "address": "台北市中正區中山南路二段5號",
++    "source": "https://www.qqtaro.com/venues/318",
++    "lat": null,
++    "lng": null,
++    "type": "bistro"
++  },
++  "controlyuan": {
++    "id": 125,
++    "name": "ABV 日式居酒館 台北中山店",
++    "district": "中山區",
++    "city": "台北市",
++    "address": "台北市中山區中山北路二段39巷16之2號",
++    "source": "https://www.qqtaro.com/venues/125",
++    "lat": null,
++    "lng": null,
++    "type": "izakaya"
++  },
++  "guanghua": {
++    "id": 247,
++    "name": "Astēa 芏",
++    "district": "大安區",
++    "city": "台北市",
++    "address": "台北市大安區文昌街236號1樓",
++    "source": "https://www.qqtaro.com/venues/247",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "wufenpu": {
++    "id": 272,
++    "name": "A Glass or Two",
++    "district": "信義區",
++    "city": "台北市",
++    "address": "台北市信義區基隆路二段191號",
++    "source": "https://www.qqtaro.com/venues/272",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "cihcheng": {
++    "id": 335,
++    "name": "BAR MOSAIC",
++    "district": "中山區",
++    "city": "台北市",
++    "address": "台北市中山區林森北路487號1樓218室",
++    "source": "https://www.qqtaro.com/venues/335",
++    "lat": null,
++    "lng": null,
++    "type": "speakeasy"
++  },
++  "xinzhuang": {
++    "id": 237,
++    "name": "Bar Pine 松",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/237",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "wanhua": {
++    "id": 252,
++    "name": "Bar Weekend",
++    "district": "大安區",
++    "city": "台北市",
++    "address": "台北市大安區信義路三段147巷18號",
++    "source": "https://www.qqtaro.com/venues/252",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "baoan": {
++    "id": 253,
++    "name": "Bar Zeshan 澤山",
++    "district": "中山區",
++    "city": "台北市",
++    "address": "台北市中山區中山北路二段65巷19號",
++    "source": "https://www.qqtaro.com/venues/253",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "zaichun": {
++    "id": 194,
++    "name": "Birdy Yakitori 燒鳥狂想曲",
++    "district": "中山區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/194",
++    "lat": null,
++    "lng": null,
++    "type": "izakaya"
++  },
++  "shipai": {
++    "id": 270,
++    "name": "Cafe Society",
++    "district": "中山區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/270",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "101": {
++    "id": 264,
++    "name": "Can Nature 肯自然",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/264",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "turtle": {
++    "id": 230,
++    "name": "Draft Land",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/230",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "kuroshio": {
++    "id": 254,
++    "name": "Fugu Gastropub",
++    "district": "信義區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/254",
++    "lat": null,
++    "lng": null,
++    "type": "bistro"
++  },
++  "taroko": {
++    "id": 195,
++    "name": "fumée Yakitori",
++    "district": "中山區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/195",
++    "lat": null,
++    "lng": null,
++    "type": "izakaya"
++  },
++  "sunmoon": {
++    "id": 239,
++    "name": "Futura by The Public House",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/239",
++    "lat": null,
++    "lng": null,
++    "type": "bistro"
++  },
++  "yushan": {
++    "id": 327,
++    "name": "GL GURU",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/327",
++    "lat": null,
++    "lng": null,
++    "type": "speakeasy"
++  },
++  "alishan": {
++    "id": 241,
++    "name": "Hiboru",
++    "district": "中山區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/241",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  },
++  "kenting": {
++    "id": 255,
++    "name": "Hidden City 隱城•小城外",
++    "district": "大安區",
++    "city": "台北市",
++    "address": null,
++    "source": "https://www.qqtaro.com/venues/255",
++    "lat": null,
++    "lng": null,
++    "type": "bar"
++  }
++};
++
++export const venueText=v=>[v.name, v.address||v.city+' '+v.district+'（詳細地址待查）','在此與虛擬 NPC 交手；與實際店家無合作關係，遊戲不需要飲酒。'].join('\n');
++export function applyVenue(e,v=VENUES[e.id]){
++ if(!v)return e;
++ const sub='酒館・'+v.district+'・'+(v.address||'地址待核實');
++ const text=venueText(v), story=['歡迎來到 '+v.name+'。','挑戰酒桌遊戲，證明你的實力。','再去下一間酒館！'];
++ Object.assign(e,{name:v.name,sub,text,story,lines:story.slice(0,2),fact:'店家資料來源：QQTaro',address:v.address,source:v.source,lat:v.lat,lng:v.lng,area:v.city+'・'+v.district});
++ // 保持既有語系切換與流程；資料本身是店家原名及地址。
++ e.en=e.ja={name:e.name,sub:e.sub,text:e.text,story:e.story,lines:e.lines,fact:e.fact,area:e.area};
++ return e;
++}
++export const GEO_READY=Object.values(VENUES).slice(0,15).every(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lng));
+diff --git a/src/version.js b/src/version.js
+index dfb81fb..7eb8d6f 100644
+--- a/src/version.js
++++ b/src/version.js
+@@ -1,2 +1,2 @@
+ // 對外顯示的版本號（語意版本）：大改版動第一位、新功能動第二位、修正動第三位
+-export const VERSION = '1.34.0';
++export const VERSION = '0.1.0';
+diff --git a/tests/tavern.mjs b/tests/tavern.mjs
+new file mode 100644
+index 0000000..d5b85ef
+--- /dev/null
++++ b/tests/tavern.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {fistResult,clapCount,rpsResult,diceCount,taiwanFist,rhythm369,liarDice,rockPaper} from '../src/games/tavern.js';
++import {VENUES, GEO_READY, applyVenue} from '../src/venues.js';
++for(let a=0;a<=5;a++)for(let b=0;b<=5;b++)for(let x=0;x<=10;x++)for(let y=0;y<=10;y++){
++ assert.equal(fistResult(a,x,b,y),(x===a+b?1:0)-(y===a+b?1:0));
++}
++assert.deepEqual([1,3,6,9,23,33,69,100].map(clapCount),[0,1,1,1,1,2,2,0]);
++for(let a=0;a<3;a++)for(let b=0;b<3;b++)assert.equal(rpsResult(a,b),a===b?0:(a+2)%3===b?1:-1);
++assert.equal(diceCount([1,2,2,4,2],[2,2,1,3,5],2),5);
++assert.equal(Object.keys(VENUES).length,23); assert.equal(new Set(Object.values(VENUES).map(v=>v.id)).size,23);
++assert.equal(GEO_READY,false);assert.equal(applyVenue({id:'huashan'}).name,'Twilight');
++assert.equal(applyVenue({id:'huashan'}).lat,null);
++// Canvas contract and opening controls for each 4 variants at portrait and landscape sizes
++const no=()=>{},g=new Proxy({}, {get:()=>no,set:()=>true});
++for(const area of [{x:16,y:170,w:328,h:394},{x:320,y:56,w:470,h:280}]){
++ for(const fn of [taiwanFist,rhythm369,liarDice,rockPaper]){
++  let info='',pur=0, lost=false;
++  const api={g,lay:{area,gx:5,gy:10},info:s=>{info=s},get pur(){return pur},add:n=>{pur+=n},sfx:{hit:no},rr:no,shoot:no,buzz:no,hurt:no,lose:()=>{lost=true}};
++  const game=fn(api,{star:1,ease:0});assert.match(info,/勝 0/);game.draw();game.tick(.1);game.down(area.x+area.w/2,area.y+area.h-20);game.draw(); assert.equal(lost,false);
++  game.tick(110);game.tick(110);assert.equal(lost,true,fn.key+' timeout');
++ }
++}
++console.log('PASS: 4356 fist combinations, rhythm, RPS, dice, 23 venue records, eight canvas module smoke runs');
