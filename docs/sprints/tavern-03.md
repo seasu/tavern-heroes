@@ -15,6 +15,6 @@ PO 試玩回饋：對桌出拳、獨立回合結果、文案酒館化、正確�
 - [x] 新版簡潔介面桌機、手機與出拳／猜拳／兩種其他玩法入口驗收；[QA](https://github.com/seasu/tavern-heroes/actions/runs/52941193187)・[390×844 截圖](https://github.com/seasu/tavern-heroes/actions/runs/52941193187/artifacts/18319537822)。
 - [x] PO 選擇再調整：店名與星級獨立於置頂遊戲名稱，勝敗顆粒進度及獨立環形倒數。
 - [x] 新 HUD 手機與桌機驗收：分離店名、計時器、雙側勝敗顆粒進度；真實出拳、勝局與確認停表測試。[QA](https://github.com/seasu/tavern-heroes/actions/runs/52942248118)・[390×844 截圖](https://github.com/seasu/tavern-heroes/actions/runs/52942248118/artifacts/18320391904)。
-- [ ] PO 核准合併與發布。
+- [x] PO 2026-12-31 18:04（台灣時間）核准合併與正式發布，部署結果以 GitHub Actions Pages workflow 為準。
 
 酒館、遊戲及角色均虛擬改編，不需要實際飲酒。實景圖片若獲得授權，可替換示意封面；Google Places API 不預先快取照片，且需要 API key、計費及署名。
