@@ -18,4 +18,4 @@
 - [驗證 Run #52932295045](https://github.com/seasu/tavern-heroes/actions/runs/52932295045)：規則、模型、32 點連通、桌機／手機真實首頁、四個遊戲、拾取與返回流程皆通過。
 - [390×844 截圖](https://github.com/seasu/tavern-heroes/actions/runs/52932295045/artifacts/18314859463)：首頁、城市、四遊戲。人工檢視發現第一輪 Canvas 字型缺字，已修正並重新檢視六張畫面；繁中清楚、主控制集中下方、手勢與骰子圖像完整。
 - 地標是以原方塊風格重現的辨識輪廓；不宣稱精確實景。實地 GPS 走訪仍需真人測試。
-- 發布：等待 Product Owner 合併核准。
+- 發布：Seasu 已於 2026-12-31 16:52（台灣時間）核准，PR #1 已合併；GitHub Pages 部署中。
